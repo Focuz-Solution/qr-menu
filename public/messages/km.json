@@ -312,6 +312,23 @@
       "edited": "បានកែការកុម្ម៉ង់",
       "editedTotal": "បានកែការកុម្ម៉ង់ · សរុប {from} → {to}"
     },
+    "receipt": {
+      "title": "វិក្កយបត្រ",
+      "orderNo": "លេខការកុម្ម៉ង់",
+      "date": "កាលបរិច្ឆេទ",
+      "deliverTo": "ដឹកទៅ",
+      "item": "ទំនិញ",
+      "qty": "ចំនួន",
+      "unitPrice": "តម្លៃរាយ",
+      "amount": "ទឹកប្រាក់",
+      "thanks": "សូមអរគុណសម្រាប់ការកុម្ម៉ង់!",
+      "print": "បោះពុម្ព {format}",
+      "printAs": "បោះពុម្ពជា",
+      "otherFormats": "បោះពុម្ពជាទម្រង់ផ្សេង",
+      "format_receipt": "វិក្កយបត្រ",
+      "format_a5": "A5",
+      "format_a4": "A4"
+    },
     "menu": {
       "title": "ម៉ឺនុយ",
       "colProduct": "ផលិតផល",
@@ -632,7 +649,16 @@
       "defaultOwnerOnly": "សម្រាប់ម្ចាស់ប៉ុណ្ណោះ",
       "defaultPreview": "តំណនីមួយៗទៅណា",
       "defaultThisShop": "ហាងនេះ",
-      "defaultFirstShop": "ហាងដំបូង"
+      "defaultFirstShop": "ហាងដំបូង",
+      "sectionPrinting": "ការបោះពុម្ព",
+      "printingHint": "របៀបបោះពុម្ពការកុម្ម៉ង់ក្នុង Admin → ការកុម្ម៉ង់។ ប៊ូតុងបោះពុម្ពនៅតែអាចបោះពុម្ពជាទម្រង់ផ្សេងម្ដងបាន។",
+      "receiptFormat": "ទម្រង់បោះពុម្ព",
+      "receipt_receipt": "ម៉ាស៊ីនព្រីនវិក្កយបត្រ",
+      "receipt_receiptHint": "ក្រដាសរមូល 80 mm តូចល្មម",
+      "receipt_a5": "ក្រដាស A5",
+      "receipt_a5Hint": "កន្លះទំព័រ មានឡូហ្គោ និងរូបភាព",
+      "receipt_a4": "ក្រដាស A4",
+      "receipt_a4Hint": "មួយទំព័រពេញ មានឡូហ្គោ និងរូបភាព"
     },
     "shops": {
       "title": "ហាងរបស់អ្នក",
