@@ -9,6 +9,12 @@ export const orderInclude = {
   events: { orderBy: { createdAt: "asc" }, include: { actorUser: { select: { name: true } } } },
 } satisfies Prisma.OrderInclude;
 
+/** an "edited" history entry's { fromCents, toCents }, or null for an unexpected payload */
+function editTotals(payload: unknown) {
+  const p = (payload ?? {}) as { fromCents?: unknown; toCents?: unknown };
+  return Number.isInteger(p.fromCents) && Number.isInteger(p.toCents) ? { from: p.fromCents as number, to: p.toCents as number } : null;
+}
+
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 /** the Orders list loads only these columns (no events, no address, just item quantities) */
@@ -57,6 +63,8 @@ export const toAdminOrder = (o: OrderRow): AdminOrder => ({
     paymentMethod: o.paymentMethod,
     paymentStatus: o.paymentStatus,
     cancelReason: o.cancelReason,
+    updatedAt: o.updatedAt.toISOString(),
+    provinceCode: o.provinceCode,
     items: o.items.map((i) => ({
       id: i.id,
       name: i.name,
@@ -65,6 +73,7 @@ export const toAdminOrder = (o: OrderRow): AdminOrder => ({
       unitPriceCents: i.unitPriceCents,
       quantity: i.quantity,
       lineTotalCents: i.lineTotalCents,
+      itemId: i.itemId,
     })),
     events: o.events.map((e) => ({
       id: e.id,
@@ -72,6 +81,8 @@ export const toAdminOrder = (o: OrderRow): AdminOrder => ({
       toStatus: e.toStatus,
       // a payment change: the new payment status
       payment: e.type === "payment" ? ((e.payload as { to?: PaymentStatus } | null)?.to ?? null) : null,
+      // an edit (Edit order): the total before and after
+      edit: e.type === "edited" ? editTotals(e.payload) : null,
       createdAt: e.createdAt,
       actor: e.actorUser?.name ?? (e.actorTelegram as { username?: string } | null)?.username ?? null,
     })),

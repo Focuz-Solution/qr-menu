@@ -4,6 +4,7 @@
 
 export const PERMISSIONS = [
   "orders.status", // move an order to the next step (confirm, pack, ship, deliver, cancel) — also the Telegram Confirm button
+  "orders.edit", // change an order's items, prices, customer and delivery details (until it is shipped)
   "orders.delete", // delete an order for good
   "menu.edit", // categories, products, photos
   "delivery.manage", // delivery zones and fees

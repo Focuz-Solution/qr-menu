@@ -30,6 +30,9 @@ export type AdminOrder = {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   cancelReason: string | null;
+  /** for Edit order: what the form was loaded from (ISO time) and the province code */
+  updatedAt: string;
+  provinceCode: string;
   items: {
     id: string;
     name: string;
@@ -38,8 +41,10 @@ export type AdminOrder = {
     unitPriceCents: number;
     quantity: number;
     lineTotalCents: number;
+    /** the product it came from (null = deleted since) */
+    itemId: string | null;
   }[];
-  events: { id: string; type: string; toStatus: OrderStatus | null; payment: PaymentStatus | null; createdAt: Date; actor: string | null }[];
+  events: { id: string; type: string; toStatus: OrderStatus | null; payment: PaymentStatus | null; /** an edit: the total before → after (cents) */ edit: { from: number; to: number } | null; createdAt: Date; actor: string | null }[];
 };
 
 /** one row of the Orders list: only what the table, search, sort and CSV report use (the order page loads the rest) */
@@ -63,3 +68,28 @@ export type OrderStats = {
 };
 
 export type PeriodStats = { orders: number; revenueCents: number; toPack: number; shipping: number };
+
+/** one line of Edit order: a line already in the order (its OrderItem id), or a product added now */
+export type OrderEditLine =
+  | { id: string; qty: number; /** dollars as typed, "" = keep the price it has */ price: string }
+  | { slug: string; /** the photo picked (a variant's photo = that variant) */ image: string; size?: string; qty: number; /** dollars as typed, "" = today's shop price */ price: string };
+
+/** Admin → Orders → Edit order: what the form sends (everything is checked again on the server) */
+export type OrderEditInput = {
+  /** when the order was last changed, as loaded: someone else's change in between → "orderChanged" */
+  updatedAt: string;
+  name: string;
+  phone: string;
+  provinceCode: string;
+  address: string;
+  landmark: string;
+  mapUrl: string;
+  note: string;
+  payment: "cod" | "bank_transfer";
+  /** dollars as typed, "" = 0 */
+  deliveryFee: string;
+  payDriver: boolean;
+  /** dollars as typed, "" = none */
+  discount: string;
+  lines: OrderEditLine[];
+};
