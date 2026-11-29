@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Banknote, Check, CircleCheck, Clock, Copy, Download, Landmark, Loader2, MapPin, MessageCircle, Pencil, Phone, Undo2, XCircle } from "lucide-react";
+import { ArrowLeft, Banknote, Check, ChevronDown, CircleCheck, Clock, Copy, Landmark, Loader2, MapPin, MessageCircle, Pencil, Phone, Printer, Undo2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -10,17 +10,20 @@ import { Img } from "@/components/Img";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { OrderStatus, PaymentStatus } from "@/lib/generated/prisma/enums";
 import { NEXT_STATUS } from "@/lib/order-status";
 import { mapCoords } from "@/lib/orders";
+import { RECEIPT_FORMATS, type ReceiptFormat } from "@/lib/receipt-format";
 import type { ErrorCode } from "@/lib/result";
 import { thumbUrl } from "@/lib/shop";
 import { setOrderStatus, setPaymentStatus } from "../../order-actions";
 import type { AdminOrder } from "../../order-types";
 import { fullAddress, localPhone, money, PaymentPill, StatusPill } from "../../order-ui";
 import { OrderEditor } from "./OrderEditor";
+import { printReceipt, type ReceiptShop } from "./receipt";
 import { cn } from "@/lib/utils";
 
 /** card with a header row (same look as the other admin cards); `action` sits at the right of the header */
@@ -65,47 +68,49 @@ function CopyLocation({ url }: { url: string }) {
 /** one order on its own page: customer, items, totals, status buttons, history */
 /** `canChangeStatus` = the person's role has "orders.status" (else the next-step buttons are replaced by a note) */
 /** `canEdit` = may edit this order now ("orders.edit" and not shipped yet) */
-export function OrderView({ order: o, canChangeStatus, canEdit }: { order: AdminOrder; canChangeStatus: boolean; canEdit: boolean }) {
+/** `receipt` = how this shop prints (Admin → Settings → Printing) and what the receipt shows on top */
+export function OrderView({ order: o, canChangeStatus, canEdit, receipt }: {
+  order: AdminOrder;
+  canChangeStatus: boolean;
+  canEdit: boolean;
+  receipt: { format: ReceiptFormat; shop: ReceiptShop };
+}) {
   const t = useTranslations("admin");
   const [editing, setEditing] = useState(false);
   const format = useFormatter();
   const phone = localPhone(o.customerPhone);
 
-  function printReceipt() {
-    const lines = [
-      o.orderNo,
-      format.dateTime(o.createdAt, { dateStyle: "medium", timeStyle: "short" }),
-      o.customerName,
-      "",
-      ...o.items.map((item) =>
-        [item.name, item.variant, `${item.quantity} × ${money(item.unitPriceCents)} = ${money(item.lineTotalCents)}`].filter(Boolean).join(" · "),
-      ),
-      "",
-      `${t("orders.subtotal")}: ${money(o.subtotalCents)}`,
-      `${t("orders.delivery")} (${o.deliveryZoneName}): ${o.deliveryPayDriver ? t("orders.payDriver") : money(o.deliveryFeeCents)}`,
-      ...(o.discountCents > 0 ? [`${t("orders.discount")}: −${money(o.discountCents)}`] : []),
-      `${t("orders.total")}: ${money(o.totalCents)}`,
-      `${t("orders.payment")}: ${t(`orders.paymentMethods.${o.paymentMethod}`)} · ${t(`orders.paymentStatuses.${o.paymentStatus}`)}`,
-    ];
-    const frame = document.createElement("iframe");
-    frame.className = "fixed size-0 border-0";
-    frame.setAttribute("aria-hidden", "true");
-    document.body.append(frame);
-    const preview = frame.contentWindow;
-    if (!preview) {
-      frame.remove();
-      return;
-    }
-
-    const receipt = preview.document;
-    receipt.title = `${o.orderNo}-receipt`;
-    receipt.documentElement.lang = document.documentElement.lang;
-    const content = receipt.createElement("pre");
-    content.style.cssText = "font: 11pt/1.6 sans-serif; white-space: pre-wrap; overflow-wrap: anywhere";
-    content.textContent = lines.join("\n");
-    receipt.body.append(content);
-    preview.addEventListener("afterprint", () => frame.remove(), { once: true });
-    preview.print();
+  // print in the shop's format (Admin → Settings → Printing), or another one picked from the menu once
+  function print(kind: ReceiptFormat) {
+    printReceipt({
+      order: o,
+      shop: receipt.shop,
+      format: kind,
+      date: format.dateTime(o.createdAt, { dateStyle: "medium", timeStyle: "short" }),
+      money,
+      text: {
+        title: t("receipt.title"),
+        orderNo: t("receipt.orderNo"),
+        date: t("receipt.date"),
+        customer: t("orders.customer"),
+        deliverTo: t("receipt.deliverTo"),
+        delivery: t("orders.delivery"),
+        item: t("receipt.item"),
+        qty: t("receipt.qty"),
+        unitPrice: t("receipt.unitPrice"),
+        amount: t("receipt.amount"),
+        subtotal: t("orders.subtotal"),
+        discount: t("orders.discount"),
+        total: t("orders.total"),
+        payment: t("orders.payment"),
+        note: t("orders.note"),
+        thanks: t("receipt.thanks"),
+        deliveryValue: o.deliveryPayDriver ? t("orders.payDriver") : o.deliveryFeeCents ? money(o.deliveryFeeCents) : t("orders.free"),
+        paymentMethod: t(`orders.paymentMethods.${o.paymentMethod}`),
+        paymentStatus: t(`orders.paymentStatuses.${o.paymentStatus}`),
+        itemsCount: t("orders.itemsCount", { count: o.items.reduce((n, i) => n + i.quantity, 0) }),
+      },
+    });
   }
 
   return (
@@ -132,10 +137,30 @@ export function OrderView({ order: o, canChangeStatus, canEdit }: { order: Admin
                 {t("orderEdit.edit")}
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={printReceipt}>
-              <Download aria-hidden />
-              {t("orders.downloadReceipt")}
-            </Button>
+            {/* print in the shop's format; ⌄ = print another format this once */}
+            <div className="flex">
+              <Button variant="outline" size="sm" className="rounded-r-none" onClick={() => print(receipt.format)}>
+                <Printer aria-hidden />
+                {t("receipt.print", { format: t(`receipt.format_${receipt.format}`) })}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="-ml-px rounded-l-none px-2" aria-label={t("receipt.otherFormats")}>
+                    <ChevronDown aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>{t("receipt.printAs")}</DropdownMenuLabel>
+                  {RECEIPT_FORMATS.map((f) => (
+                    <DropdownMenuItem key={f} onSelect={() => print(f)} className="min-h-11">
+                      <Printer aria-hidden />
+                      {t(`receipt.format_${f}`)}
+                      {f === receipt.format && <Check className="ml-auto" aria-hidden />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
       </div>

@@ -39,6 +39,7 @@ export default async function ShopSettingsPage() {
     logoUrl: row?.logoUrl ?? "",
     language: row?.language ?? "",
     layout: row?.layout ?? "scroll",
+    receiptFormat: row?.receiptFormat ?? "receipt",
     notice: row?.notice ?? "",
     description: row?.description ?? "",
   };

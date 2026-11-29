@@ -312,6 +312,23 @@
       "edited": "Order edited",
       "editedTotal": "Order edited · total {from} → {to}"
     },
+    "receipt": {
+      "title": "Receipt",
+      "orderNo": "Order no.",
+      "date": "Date",
+      "deliverTo": "Deliver to",
+      "item": "Item",
+      "qty": "Qty",
+      "unitPrice": "Unit price",
+      "amount": "Amount",
+      "thanks": "Thank you for your order!",
+      "print": "Print {format}",
+      "printAs": "Print as",
+      "otherFormats": "Print in another format",
+      "format_receipt": "receipt",
+      "format_a5": "A5",
+      "format_a4": "A4"
+    },
     "menu": {
       "title": "Menu",
       "colProduct": "Product",
@@ -632,7 +649,16 @@
       "defaultOwnerOnly": "Owner only",
       "defaultPreview": "Where each link goes",
       "defaultThisShop": "This shop",
-      "defaultFirstShop": "The first shop"
+      "defaultFirstShop": "The first shop",
+      "sectionPrinting": "Printing",
+      "printingHint": "How orders print in Admin → Orders. The print button can still print another format once.",
+      "receiptFormat": "Print format",
+      "receipt_receipt": "Receipt printer",
+      "receipt_receiptHint": "80 mm roll, compact",
+      "receipt_a5": "A5 paper",
+      "receipt_a5Hint": "Half page, with logo and photos",
+      "receipt_a4": "A4 paper",
+      "receipt_a4Hint": "Full page, with logo and photos"
     },
     "shops": {
       "title": "Your shops",
