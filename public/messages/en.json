@@ -262,6 +262,56 @@
       "plusDriver": "+ delivery fee paid to the driver",
       "datePlaceholder": "dd/mm/yyyy"
     },
+    "orderEdit": {
+      "edit": "Edit order",
+      "title": "Edit order {order}",
+      "intro": "Fix mistakes in this order. Changes are saved in its history and the Telegram group message is updated.",
+      "locked": "Shipped, delivered and cancelled orders can't be edited.",
+      "sectionItems": "Items",
+      "sectionCustomer": "Customer",
+      "sectionDelivery": "Delivery address",
+      "sectionTotals": "Delivery fee, discount and payment",
+      "name": "Customer name",
+      "phone": "Phone",
+      "province": "Province",
+      "address": "Address",
+      "landmark": "Landmark",
+      "mapUrl": "Map link",
+      "note": "Note",
+      "unitPrice": "Unit price ($)",
+      "unitPriceOf": "Unit price of {name}",
+      "quantity": "Quantity of {name}",
+      "less": "Less",
+      "more": "More",
+      "remove": "Remove {name}",
+      "newLine": "New",
+      "shopPrice": "Shop price {price}",
+      "useShopPrice": "Use shop price",
+      "addProduct": "Add product",
+      "searchProduct": "Search products",
+      "noProduct": "No products found",
+      "option": "Option",
+      "size": "Size",
+      "addToOrder": "Add to order",
+      "noItems": "No items. Add at least one product.",
+      "deliveryFee": "Delivery fee ($)",
+      "payDriver": "Customer pays the driver",
+      "payDriverHint": "The delivery fee isn't in the total; the customer pays the driver.",
+      "discount": "Discount ($)",
+      "paymentMethod": "Payment method",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "was": "was {price}",
+      "save": "Save changes",
+      "cancel": "Cancel",
+      "discardTitle": "Discard your changes?",
+      "discardText": "The changes you made to this order haven't been saved.",
+      "keepEditing": "Keep editing",
+      "discard": "Discard",
+      "saved": "Order updated",
+      "edited": "Order edited",
+      "editedTotal": "Order edited · total {from} → {to}"
+    },
     "menu": {
       "title": "Menu",
       "colProduct": "Product",
@@ -626,6 +676,7 @@
       "perm": {
         "orders": {
           "status": "Change order status",
+          "edit": "Edit orders",
           "delete": "Delete orders"
         },
         "menu": {
@@ -647,6 +698,7 @@
       "permHint": {
         "orders": {
           "status": "Confirm, pack, ship, deliver or cancel — also the Telegram Confirm button",
+          "edit": "Change items, prices, customer and delivery details until the order is shipped",
           "delete": "Remove an order for good"
         },
         "menu": {
@@ -862,7 +914,11 @@
     "stepNotCheaper": "Must be cheaper than the step before it",
     "stepPriceHigh": "Must be lower than the normal price",
     "listChanged": "The list was changed somewhere else. It has been reloaded — please try again.",
-    "orderTooLarge": "This order is too large to send at once. Please split it into smaller orders."
+    "orderTooLarge": "This order is too large to send at once. Please split it into smaller orders.",
+    "orderChanged": "Someone else changed this order. It has been reloaded — please make your changes again.",
+    "orderLocked": "This order can't be edited any more: it has been shipped, delivered or cancelled.",
+    "noItems": "An order needs at least one item.",
+    "discountTooBig": "The discount can't be more than the subtotal plus delivery."
   },
   "form": {
     "optional": "optional"

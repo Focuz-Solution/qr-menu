@@ -22,3 +22,7 @@ export const STATUS_TIME = {
   delivered: "deliveredAt",
   cancelled: "cancelledAt",
 } as const satisfies Partial<Record<OrderStatus, string>>;
+
+/** an order can still be edited (items, prices, customer, delivery) until the parcel leaves: not once shipped / delivered / cancelled */
+export const EDITABLE_STATUSES = ["new", "confirmed", "packing"] as const satisfies OrderStatus[];
+export const isEditable = (status: OrderStatus) => (EDITABLE_STATUSES as readonly OrderStatus[]).includes(status);
