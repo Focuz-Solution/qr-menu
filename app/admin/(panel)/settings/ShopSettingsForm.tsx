@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, ImagePlus, Link2, Loader2, Lock, Palette, Plus, Save, Store, Upload, X, type LucideIcon } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Link2, Loader2, Lock, Palette, Plus, Printer, Save, Store, Upload, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -14,6 +14,7 @@ import { RadioGroup } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Img } from "@/components/Img";
 import { isHex, textOn } from "@/lib/brand-colors";
+import { RECEIPT_FORMATS, type ReceiptFormat } from "@/lib/receipt-format";
 import type { ErrorCode } from "@/lib/result";
 import { slugLiveError } from "@/lib/slug";
 import { uploadImage } from "@/lib/upload-image";
@@ -228,6 +229,52 @@ function LayoutPicker({ value, error }: { value: string; error?: ErrorCode }) {
   );
 }
 
+/** how orders print: three cards (receipt roll, A5, A4), each with a small drawing of its paper */
+function ReceiptPicker({ value, error }: { value: string; error?: ErrorCode }) {
+  const t = useTranslations("admin.settings");
+  const te = useTranslations("errors");
+  // the paper's shape: a narrow roll, then A5 and A4 sheets (same width ratio, A4 taller)
+  const paper: Record<ReceiptFormat, string> = { receipt: "h-14 w-7", a5: "h-12 w-9", a4: "h-14 w-10" };
+  return (
+    <div className="flex flex-col gap-1.5 sm:col-span-2">
+      <Label id="receipt-label">{t("receiptFormat")} <Req /></Label>
+      <RadioGroup name="receiptFormat" defaultValue={value} required aria-labelledby="receipt-label" className="grid gap-3 sm:grid-cols-3">
+        {RECEIPT_FORMATS.map((v) => (
+          <Label
+            key={v}
+            htmlFor={`receipt-${v}`}
+            className="cursor-pointer items-center gap-3 rounded-lg border p-3 font-normal has-data-checked:border-primary has-data-checked:bg-primary/5"
+          >
+            <RadioGroupPrimitive.Item
+              id={`receipt-${v}`}
+              value={v}
+              aria-invalid={!!error || undefined}
+              className="flex size-5 shrink-0 items-center justify-center rounded-[6px] border border-input outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground"
+            >
+              <RadioGroupPrimitive.Indicator>
+                <Check className="size-3.5" strokeWidth={3} aria-hidden />
+              </RadioGroupPrimitive.Indicator>
+            </RadioGroupPrimitive.Item>
+            {/* a tiny sheet with a few grey lines */}
+            <span aria-hidden className={cn("flex shrink-0 flex-col gap-1 rounded-sm border bg-background p-1.5 shadow-xs", paper[v])}>
+              <span className="h-1 w-3/5 rounded-full bg-foreground/60" />
+              <span className="h-0.5 w-full rounded-full bg-foreground/15" />
+              <span className="h-0.5 w-4/5 rounded-full bg-foreground/15" />
+              <span className="h-0.5 w-full rounded-full bg-foreground/15" />
+              <span className="mt-auto h-1 w-2/5 self-end rounded-full bg-foreground/40" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="font-medium">{t(`receipt_${v}`)}</span>
+              <span className="text-xs text-muted-foreground">{t(`receipt_${v}Hint`)}</span>
+            </span>
+          </Label>
+        ))}
+      </RadioGroup>
+      {error && <p className="text-xs text-destructive">{te(error)}</p>}
+    </div>
+  );
+}
+
 /** a required drop-down (shop language) */
 function Choice({ name, value, error, options }: { name: "language"; value: string; error?: ErrorCode; options: [string, string][] }) {
   const t = useTranslations("admin.settings");
@@ -375,6 +422,11 @@ export function ShopSettingsForm({
       </SectionForm>
 
       {defaultShop}
+
+      {/* how Admin → Orders prints an order (the print button can still pick another format once) */}
+      <SectionForm icon={Printer} title={t("sectionPrinting")} hint={t("printingHint")} readOnly={readOnly}>
+        {(errors) => <ReceiptPicker value={values.receiptFormat} error={errors.receiptFormat} />}
+      </SectionForm>
 
       <SectionForm icon={Link2} title={t("sectionLinks")} hint={t("linksHint")} readOnly={readOnly}>
         {(errors) => (
