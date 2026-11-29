@@ -63,6 +63,8 @@ async function build(o: NonNullable<Awaited<ReturnType<typeof load>>>, chatId: b
       DIVIDER,
       `${e(t("subtotal"))} · ${money(o.subtotalCents)}`,
       `${e(t("delivery"))} (${e(o.deliveryZoneName)}) · ${o.deliveryPayDriver ? e(ta("orders.payDriver")) : o.deliveryFeeCents ? money(o.deliveryFeeCents) : e(t("free"))}`,
+      // a discount given in Admin → Edit order
+      ...(o.discountCents > 0 ? [`${e(ta("orders.discount"))} · −${money(o.discountCents)}`] : []),
       `<b>${e(t("total"))} · ${money(o.totalCents)}</b>`,
       `${e(t(o.paymentMethod === "cod" ? "payCod" : "payBank"))} · ${e(ta(`orders.paymentStatuses.${o.paymentStatus}`))}`,
       "__________________________",

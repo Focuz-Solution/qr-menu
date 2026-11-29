@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Banknote, Check, CircleCheck, Clock, Copy, Download, Landmark, Loader2, MapPin, MessageCircle, Phone, Undo2, XCircle } from "lucide-react";
+import { ArrowLeft, Banknote, Check, CircleCheck, Clock, Copy, Download, Landmark, Loader2, MapPin, MessageCircle, Pencil, Phone, Undo2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -20,6 +20,7 @@ import { thumbUrl } from "@/lib/shop";
 import { setOrderStatus, setPaymentStatus } from "../../order-actions";
 import type { AdminOrder } from "../../order-types";
 import { fullAddress, localPhone, money, PaymentPill, StatusPill } from "../../order-ui";
+import { OrderEditor } from "./OrderEditor";
 import { cn } from "@/lib/utils";
 
 /** card with a header row (same look as the other admin cards); `action` sits at the right of the header */
@@ -63,8 +64,10 @@ function CopyLocation({ url }: { url: string }) {
 
 /** one order on its own page: customer, items, totals, status buttons, history */
 /** `canChangeStatus` = the person's role has "orders.status" (else the next-step buttons are replaced by a note) */
-export function OrderView({ order: o, canChangeStatus }: { order: AdminOrder; canChangeStatus: boolean }) {
+/** `canEdit` = may edit this order now ("orders.edit" and not shipped yet) */
+export function OrderView({ order: o, canChangeStatus, canEdit }: { order: AdminOrder; canChangeStatus: boolean; canEdit: boolean }) {
   const t = useTranslations("admin");
+  const [editing, setEditing] = useState(false);
   const format = useFormatter();
   const phone = localPhone(o.customerPhone);
 
@@ -121,13 +124,22 @@ export function OrderView({ order: o, canChangeStatus }: { order: AdminOrder; ca
             </div>
             <p className="text-sm text-muted-foreground">{format.dateTime(o.createdAt, { dateStyle: "medium", timeStyle: "short" })}</p>
           </div>
-          {/* page action, top right (same place as other admin pages' main button) */}
-          <Button variant="outline" size="sm" className="ml-auto" onClick={printReceipt}>
-            <Download aria-hidden />
-            {t("orders.downloadReceipt")}
-          </Button>
+          {/* page actions, top right (same place as other admin pages' main button) */}
+          <div className="ml-auto flex flex-wrap gap-2">
+            {canEdit && (
+              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                <Pencil aria-hidden />
+                {t("orderEdit.edit")}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={printReceipt}>
+              <Download aria-hidden />
+              {t("orders.downloadReceipt")}
+            </Button>
+          </div>
         </div>
       </div>
+      {canEdit && <OrderEditor order={o} open={editing} onClose={() => setEditing(false)} />}
 
       {/* order status: full width progress bar; tap the next step to move the order */}
       <StatusBox order={o} canChange={canChangeStatus} />
@@ -221,7 +233,11 @@ export function OrderView({ order: o, canChangeStatus }: { order: AdminOrder; ca
                       ? t(`status.${e.toStatus}`)
                       : e.payment
                         ? t("orders.paymentChanged", { status: t(`orders.paymentStatuses.${e.payment}`) })
-                        : e.type}
+                        : e.type === "edited"
+                          ? e.edit && e.edit.from !== e.edit.to
+                            ? t("orderEdit.editedTotal", { from: money(e.edit.from), to: money(e.edit.to) })
+                            : t("orderEdit.edited")
+                          : e.type}
                   {e.actor && <span className="text-muted-foreground"> · {e.actor}</span>}
                 </li>
               ))}

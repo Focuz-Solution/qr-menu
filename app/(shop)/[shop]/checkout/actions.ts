@@ -1,12 +1,11 @@
 "use server";
 
-import { tiersByPhoto } from "@/lib/variants";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { clientIp } from "@/lib/auth";
-import { cleanTiers, tierAt, tierUnitCents } from "@/lib/wholesale";
+import { lineItemSelect, priceLine } from "@/lib/order-lines";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { shopBySlug } from "@/lib/shops";
@@ -78,12 +77,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
     // products: shown, not deleted, in a shown category, in stock — at today's price
     prisma.item.findMany({
       where: { shopId, slug: { in: slugs }, deletedAt: null, isVisible: true, category: { isVisible: true } },
-      select: { id: true, slug: true, name: true, priceCents: true, isAvailable: true, variants: true,
-        images: { orderBy: { sortOrder: "asc" }, select: { url: true } },
-        // its sizes in the shop's order (the first is used when none / an unknown one was sent, like the cart does)
-        sizes: { orderBy: { size: { sortOrder: "asc" } }, select: { sizeId: true, priceCents: true, size: { select: { name: true } } } },
-        wholesale: { select: { isActive: true, tiers: true } },
-      },
+      select: { ...lineItemSelect, slug: true, isAvailable: true },
     }),
     deliveryZones(shopId, { activeOnly: true }),
   ]);
@@ -95,26 +89,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
 
   // unnamed variants are saved as "Option 2" in the shop's language (Admin → Orders and Telegram show it)
   const tp = await getTranslations({ locale: (await shopSettings(shopId)).language, namespace: "product" });
-  const orderLines = lines.map((l) => {
-    const item = bySlug.get(String(l.slug))!;
-    // the photo the customer picked (a style) if it is one of this product's photos, else the main photo
-    const photos = item.images.map((i) => i.url);
-    const image = typeof l.image === "string" && photos.includes(l.image) ? l.image : (photos[0] ?? null);
-    // that photo's variant name (shade, size…), if it is a variant
-    const withPhoto = (Array.isArray(item.variants) ? (item.variants as { label?: string; image?: string; priceCents?: number }[]) : []).filter((x) => x.image);
-    const n = withPhoto.findIndex((x) => x.image === image);
-    const v = n < 0 ? undefined : withPhoto[n];
-    const size = item.sizes.find((s) => s.sizeId === l.size) ?? item.sizes[0];
-    // the size's own price, else the variant's (rule 8), else the product price — all from the database
-    const normal = size?.priceCents ?? (typeof v?.priceCents === "number" && v.priceCents >= 0 ? v.priceCents : item.priceCents);
-    // wholesale (Admin → Wholesale, when turned on): the step this line's quantity reaches lowers the unit price
-    // (steps are saved per variant id; read here by photo, the same way the shop shows them — lib/variants.ts)
-    const tiers = item.wholesale?.isActive ? tiersByPhoto(item.wholesale.tiers, Array.isArray(item.variants) ? (item.variants as { id?: string; image?: string }[]) : []) : {};
-    const unit = tierUnitCents(normal, tierAt(cleanTiers(tiers[withPhoto.length ? (v?.image ?? "\0") : ""]), l.qty));
-    // saved as one text "Rose · 100 ml" (Admin → Orders, Telegram and receipts show it as is)
-    const style = [v && (v.label || tp("optionN", { n: n + 1 })), size?.size.name].filter(Boolean).join(" · ") || null;
-    return { itemId: item.id, name: item.name, variant: style, imageUrl: image, unitPriceCents: unit, quantity: l.qty, lineTotalCents: unit * l.qty };
-  });
+  const orderLines = lines.map((l) => priceLine(bySlug.get(String(l.slug))!, l, (n) => tp("optionN", { n })));
   const subtotalCents = orderLines.reduce((n, l) => n + l.lineTotalCents, 0);
   if (settings?.minOrderCents && subtotalCents < settings.minOrderCents) return { ok: false, error: "minOrder" };
 
