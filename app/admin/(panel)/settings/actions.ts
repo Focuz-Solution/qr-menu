@@ -9,6 +9,7 @@ import type { ErrorCode, Result } from "@/lib/result";
 import { isHex, textOn } from "@/lib/brand-colors";
 import { deleteImageIfUnused, imageKey } from "@/lib/r2";
 import { cleanRichInput } from "@/lib/rich-text";
+import { isReceiptFormat } from "@/lib/receipt-format";
 import { isShopSlug } from "@/lib/shops";
 import type { ShopInput } from "./types";
 
@@ -110,6 +111,11 @@ export async function saveShopSettings(input: Partial<ShopInput>): Promise<Resul
     if (layout !== "scroll" && layout !== "filter") fields.layout = "required";
     data.layout = layout;
   }
+  const receiptFormat = get("receiptFormat");
+  if (receiptFormat !== undefined) {
+    if (!isReceiptFormat(receiptFormat)) fields.receiptFormat = "required";
+    data.receiptFormat = receiptFormat;
+  }
   const logoUrl = get("logoUrl")?.trim();
   if (logoUrl !== undefined) {
     if (logoUrl && !imageKey(logoUrl)) fields.logoUrl = "badImage";
@@ -143,6 +149,11 @@ export async function saveShopSettings(input: Partial<ShopInput>): Promise<Resul
   });
   // replaced/removed logo
   if (logoUrl !== undefined && before?.logoUrl && before.logoUrl !== (logoUrl || null)) await deleteImageIfUnused(before.logoUrl);
+  // only the print format changed (Printing card): customers never see it → just the admin pages
+  if (Object.keys(data).every((k) => k === "receiptFormat") && slug === undefined) {
+    revalidatePath("/admin", "layout");
+    return { ok: true };
+  }
   // the shop reads language, header message, logo… from here → rebuild this shop's pages (not every shop's)
   // renamed address: the old one's cached pages go too (it is a 404 now)
   await revalidateShop(current.id, current.slug);

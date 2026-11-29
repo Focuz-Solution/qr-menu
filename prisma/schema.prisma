@@ -53,6 +53,8 @@ model ShopSettings {
   notice          String   @default("")
   description     String   @default("")
   layout          String   @default("scroll")
+  /// how Admin → Orders prints an order: "receipt" (80 mm receipt printer), "a5" or "a4" (paper invoice)
+  receiptFormat   String   @default("receipt") @map("receipt_format")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
