@@ -39,8 +39,7 @@ export function VideoThumb({ id, sizes }: { id: string; sizes: string }) {
   );
 }
 
-// Phones: swipeable photo + dots. Desktop: vertical thumbnail column + photo that slides up/down.
-// `focus` = image to jump to. `video` (YouTube) = one more slide after the photos; its player loads only when tapped.
+
 export function Gallery({
   images,
   alt,
@@ -70,9 +69,6 @@ export function Gallery({
   const [playing, setPlaying] = useState(false);
   const slides = images.length + (video ? 1 : 0);
   const onVideo = !!video && current === images.length;
-  // shape (height / width) of each loaded photo; the box follows the photo on screen, so none looks zoomed in
-  const [ratios, setRatios] = useState<Record<number, number>>({});
-  const ratio = Math.min(1.5, Math.max(0.75, ratios[current] ?? ratios[0] ?? 1)); // clamped; square until loaded
 
   useEffect(() => {
     if (!api) return;
@@ -86,6 +82,24 @@ export function Gallery({
       api.off("select", onSelect);
     };
   }, [api, onIndexChange]);
+
+  // phones: slide to the next photo every 10 s, back to the first after the last (the video is skipped). Stops for good once
+  // the customer touches the photo, and waits while the viewer is open or the video plays; never with "reduce motion" on.
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!api) return;
+    const stop = () => setTouched(true);
+    api.on("pointerDown", stop);
+    return () => {
+      api.off("pointerDown", stop);
+    };
+  }, [api]);
+  useEffect(() => {
+    if (!api || vertical || touched || viewing || playing || images.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => api.scrollTo((api.selectedScrollSnap() + 1) % images.length), 10000);
+    return () => clearInterval(timer);
+  }, [api, vertical, touched, viewing, playing, images.length, jump]);
 
   useEffect(() => {
     const i = focus ? images.indexOf(focus) : -1;
@@ -178,28 +192,27 @@ export function Gallery({
         opts={{ duration: 20 }}
         // phones: full width; vertical (md) needs a fixed-height square viewport
         className="overflow-hidden md:aspect-square md:flex-1 md:self-start md:rounded-lg md:[&>[data-slot=carousel-content]]:h-full"
-        style={{ "--photo-ratio": `1 / ${ratio}` } as React.CSSProperties}
       >
         <CarouselContent className="mt-0 ml-0 md:h-full">
           {images.map((src, i) => (
-            <CarouselItem key={src} className="pt-0 pl-0 md:h-full">
+            <CarouselItem key={src} className="relative pt-0 pl-0 md:h-full">
               <Img
                 src={src}
                 alt={many ? `${alt} (${i + 1}/${images.length})` : alt}
                 sizes="(min-width: 768px) 440px, 100vw"
                 priority={i === 0}
-                // fills the box (one look everywhere); the box takes the current photo's shape, so only photos
-                // outside 3:4–2:3 get trimmed — the full-screen viewer always shows the whole photo
-                className="aspect-(--photo-ratio) bg-background md:aspect-auto md:h-full"
+                // a square that the photo fills (other shapes get trimmed) — the full-screen viewer always shows the whole photo
+                className="aspect-square bg-background md:aspect-auto md:h-full"
                 fallback={fallback}
-                onLoad={(img) => setRatios((r) => ({ ...r, [i]: img.naturalHeight / img.naturalWidth }))}
               />
+              {/* phones: tapping the photo opens the full-screen viewer (a swipe doesn't count as a tap) */}
+              <button type="button" onClick={() => setViewing(true)} aria-label={t("viewPhoto")} className="absolute inset-0 md:hidden" />
             </CarouselItem>
           ))}
           {video && (
             // same box as the photos (black behind the 16:9 player); the player loads only after play is tapped
             <CarouselItem className="pt-0 pl-0 md:h-full">
-              <div className="relative aspect-(--photo-ratio) bg-foreground md:aspect-auto md:h-full">
+              <div className="relative aspect-square bg-foreground md:aspect-auto md:h-full">
                 {playing && onVideo ? (
                   <iframe
                     src={`https://www.youtube-nocookie.com/embed/${video}?rel=0&autoplay=1&playsinline=1`}
@@ -223,13 +236,33 @@ export function Gallery({
         </CarouselContent>
       </Carousel>
 
-      {/* "view full" button: phones bottom-left above the white sheet; desktop bottom-right of the photo */}
+      {/* phones: dots for the photos (+ video), the current one a wider bar; above the white sheet that overlaps the photo */}
+      {many && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-9 flex justify-center gap-1.5 md:hidden" aria-hidden>
+          {Array.from({ length: slides }, (_, i) => (
+            <span key={i} className={cn("h-1.5 rounded-full bg-background shadow-sm transition-all", i === current ? "w-5" : "w-1.5 opacity-60")} />
+          ))}
+        </div>
+      )}
+      {/* phones: zoom button top-right over the photo, same look as the back button (tapping the photo works too) */}
+      {!onVideo && (
+        <button
+          type="button"
+          onClick={() => setViewing(true)}
+          aria-label={t("viewPhoto")}
+          // 40px circle; the invisible ::after edge grows the tap area to 44px
+          className="absolute top-3 right-4 z-10 grid size-10 place-items-center rounded-full bg-foreground/45 text-background backdrop-blur-md after:absolute after:-inset-0.5 after:content-[''] hover:bg-foreground/60 md:hidden"
+        >
+          <Expand className="size-4.5" aria-hidden />
+        </button>
+      )}
+      {/* desktop: "view full" button bottom-right of the photo */}
       {!onVideo && (
         <button
           type="button"
           onClick={() => setViewing(true)}
           // small pill (24px); the invisible ::after ring grows the tap area to 44px
-          className="absolute bottom-8 left-4 flex h-6 md:right-3 md:bottom-3 md:left-auto items-center gap-1 rounded-full bg-background/80 px-2.5 text-[11px] font-medium text-foreground shadow-md ring-1 ring-foreground/5 backdrop-blur-md after:absolute after:-inset-2.5 after:content-[''] hover:bg-background"
+          className="absolute right-3 bottom-3 hidden h-6 md:flex items-center gap-1 rounded-full bg-background/80 px-2.5 text-[11px] font-medium text-foreground shadow-md ring-1 ring-foreground/5 backdrop-blur-md after:absolute after:-inset-2.5 after:content-[''] hover:bg-background"
         >
           <Expand className="size-3 text-primary" strokeWidth={2} aria-hidden />
           {t("viewPhoto")}

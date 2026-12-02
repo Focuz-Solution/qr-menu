@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, ChevronLeft, PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronLeft, PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Img } from "@/components/Img";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Product, ShopCategory, Size } from "@/lib/shop";
@@ -97,7 +98,10 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
         cat,
         sel,
         // sizes the category's products come in, each once, in the shop's order (Admin → Sizes)
-        sizes: [...new Map(all.flatMap((p) => p.sizes ?? []).map((z): [string, Size] => [z.id, z])).values()].sort((a, b) => a.order - b.order),
+        // + how many of its products come in each
+        sizes: [...new Map(all.flatMap((p) => p.sizes ?? []).map((z): [string, Size] => [z.id, z])).values()]
+          .sort((a, b) => a.order - b.order)
+          .map((z) => ({ ...z, count: all.filter((p) => p.sizes?.some((x) => x.id === z.id)).length })),
         items: sel.length ? all.filter((p) => p.sizes?.some((z) => sel.includes(z.id))) : all,
       };
     })
@@ -327,50 +331,72 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
   );
 }
 
-/** a category's size filter: small pill at the end of its heading line; tick sizes to show only products in them */
-function SizeFilter({ sizes, value, onChange }: { sizes: Size[]; value: string[]; onChange: (ids: string[]) => void }) {
-  const t = useTranslations();
+/**
+ * A category's size filter: a small button at the end of its heading line (the size picked, or "Option" + how many are
+ * picked). Opens a short list — tick box, size, how many products come in it — that filters and closes on each tick or page scroll; Clear on top.
+ */
+function SizeFilter({ sizes, value, onChange }: { sizes: (Size & { count: number })[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const t = useTranslations("home");
+  // closes itself after each tick / Clear (open it again to tick another)
+  const [open, setOpen] = useState(false);
+  // scrolling the page closes it too (scrolling its own list doesn't: that isn't a page scroll)
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener("scroll", close, { passive: true });
+    return () => window.removeEventListener("scroll", close);
+  }, [open]);
+  const change = (ids: string[]) => {
+    onChange(ids);
+    setOpen(false);
+  };
+  const toggle = (id: string, on: boolean) => change(on ? [...value, id] : value.filter((x) => x !== id));
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={t("home.filterSize")}
+          aria-label={t("filterSize")}
           className={cn(
             "relative ml-auto flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-3 focus-visible:ring-ring/50",
-            value.length ? "font-semibold text-primary" : "text-foreground",
+            value.length ? "bg-primary/10 font-semibold text-primary" : "text-foreground hover:bg-muted",
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
-          {/* the ticked size(s), else "Option" (km) / "Size" (en) */}
-          <span className="max-w-28 truncate">{value.length ? sizes.filter((z) => value.includes(z.id)).map((z) => z.name).join(", ") : t("home.filterSizeButton")}</span>
+          {value.length === 1 ? (
+            <span className="max-w-28 truncate">{sizes.find((z) => z.id === value[0])?.name}</span>
+          ) : (
+            <>
+              {t("filterSizeButton")}
+              {value.length > 1 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground tabular-nums">{value.length}</span>}
+            </>
+          )}
         </button>
       </PopoverTrigger>
       {/* flat box: thin border, no shadow */}
-      <PopoverContent align="end" className="w-64 gap-3 shadow-none ring-foreground/10">
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-semibold">{t("home.filterSize")}</p>
+      <PopoverContent align="end" className="w-72 gap-0 p-0 shadow-none ring-foreground/10">
+        <div className="flex h-12 items-center justify-between gap-2 border-b pr-2 pl-4">
+          <p className="text-sm font-semibold">{t("filterSize")}</p>
           {value.length > 0 && (
-            <button type="button" onClick={() => onChange([])} className="-my-2 h-9 rounded-full px-2 text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-              {t("home.clearSize")}
+            <button type="button" onClick={() => change([])} className="h-9 rounded-full px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+              {t("clearSize")}
             </button>
           )}
         </div>
-        <ToggleGroup type="multiple" value={value} onValueChange={onChange} className="flex flex-wrap justify-start gap-2" spacing={2}>
-          {sizes.map((z) => (
-            <ToggleGroupItem
-              key={z.id}
-              value={z.id}
-              className={cn(
-                "group relative h-9 gap-1 rounded-full bg-muted/60 px-3.5 text-sm font-normal shadow-none after:absolute after:-inset-y-1 after:inset-x-0 hover:bg-muted",
-                "data-[state=on]:bg-primary data-[state=on]:font-medium data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary",
-              )}
-            >
-              <Check className="hidden size-3.5 group-data-[state=on]:block" strokeWidth={2.5} aria-hidden />
-              {z.name}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <ul className="max-h-72 overflow-y-auto py-1">
+          {sizes.map((z) => {
+            const on = value.includes(z.id);
+            return (
+              <li key={z.id}>
+                <label className="flex h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted/60">
+                  <Checkbox checked={on} onCheckedChange={(c) => toggle(z.id, c === true)} />
+                  <span className={cn("min-w-0 flex-1 truncate", on && "font-medium")}>{z.name}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{z.count}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
       </PopoverContent>
     </Popover>
   );

@@ -19,6 +19,8 @@ model Shop {
   categories  Category[]
   sizes       Size[]
   wholesale   WholesalePrice[]
+  priceRules  PriceRule[]
+  gifts       Gift[]
   items       Item[]
   zones       DeliveryZone[]
   orders      Order[]
@@ -177,31 +179,32 @@ enum Badge {
 }
 
 model Item {
-  id             String      @id @default(uuid(7)) @db.Uuid
-  shopId         String      @map("shop_id") @db.Uuid
-  shop           Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id             String          @id @default(uuid(7)) @db.Uuid
+  shopId         String          @map("shop_id") @db.Uuid
+  shop           Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
   slug           String
-  categoryId     String      @map("category_id") @db.Uuid
-  category       Category    @relation(fields: [categoryId], references: [id])
+  categoryId     String          @map("category_id") @db.Uuid
+  category       Category        @relation(fields: [categoryId], references: [id])
   name           String
   brand          String?
-  description    String      @default("")
-  priceCents     Int         @map("price_cents")
-  compareAtCents Int?        @map("compare_at_cents")
+  description    String          @default("")
+  priceCents     Int             @map("price_cents")
+  compareAtCents Int?            @map("compare_at_cents")
   badge          Badge?
-  isAvailable    Boolean     @default(true) @map("is_available")
-  isVisible      Boolean     @default(true) @map("is_visible")
-  sortOrder      Int         @default(0) @map("sort_order")
-  variants       Json        @default("[]")
+  isAvailable    Boolean         @default(true) @map("is_available")
+  isVisible      Boolean         @default(true) @map("is_visible")
+  sortOrder      Int             @default(0) @map("sort_order")
+  variants       Json            @default("[]")
   /// YouTube video id (11 characters) shown on the product page; null = no video
-  youtubeId      String?     @map("youtube_id")
+  youtubeId      String?         @map("youtube_id")
   images         ItemImage[]
   sizes          ItemSize[]
   wholesale      WholesalePrice?
+  gift           Gift?
   orderItems     OrderItem[]
-  deletedAt      DateTime?   @map("deleted_at")
-  createdAt      DateTime    @default(now()) @map("created_at")
-  updatedAt      DateTime    @updatedAt @map("updated_at")
+  deletedAt      DateTime?       @map("deleted_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
 
   @@unique([shopId, slug])
   @@index([categoryId, sortOrder])
@@ -238,6 +241,52 @@ model WholesalePrice {
 
   @@index([shopId])
   @@map("wholesale_prices")
+}
+
+enum PriceRuleType {
+  buy_x_get_y
+  buy_x_next_percent
+  free_gift
+  quantity_discount
+  set_price
+  bundle_price
+  spend_save
+  free_delivery
+  sale_price
+}
+
+model PriceRule {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  shopId    String        @map("shop_id") @db.Uuid
+  shop      Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  type      PriceRuleType
+  config    Json          @default("{}")
+  isActive  Boolean       @default(true) @map("is_active")
+  startsOn  DateTime?     @map("starts_on") @db.Date
+  endsOn    DateTime?     @map("ends_on") @db.Date
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  @@index([shopId, createdAt(sort: Desc)])
+  @@map("price_rules")
+}
+
+/// Admin → Menu → Gifts: what a Free gift price rule can give — a thing of its own (a bag, a sample…), or a product turned on as a gift
+/// (`itemId`: shown with the product's own name and photo; `name` is only its name on that day)
+model Gift {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  itemId    String?  @unique @map("item_id") @db.Uuid
+  item      Item?    @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  name      String
+  imageUrl  String?  @map("image_url")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([shopId, createdAt(sort: Desc)])
+  @@map("gifts")
 }
 
 /// a size a product comes in, with its own price (null = the product price)
