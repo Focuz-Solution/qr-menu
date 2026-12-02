@@ -4,6 +4,7 @@ import { useShopPath } from "@/lib/shop-path";
 import { Ban, Flame, ImageOff, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { DiscountBadge } from "@/components/DiscountBadge";
+import { OfferTag } from "@/components/Offers";
 import { Img } from "@/components/Img";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -18,15 +19,14 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
   const t = useTranslations("product");
   const off = discountPercent(p);
   const soldOut = !p.inStock;
-  // "sale" tags are ignored: a discounted product shows the Sale pill (DiscountBadge) instead
   const tag = p.badges?.find((b) => b !== "sale");
 
-  // ponytail: h-6 not h-5 — Khmer letters are taller than Latin ones
   const PILL = "absolute top-2.5 left-2.5 h-6 gap-1 border-0 px-2.5 text-[11px] font-semibold shadow-sm [&>svg]:size-3!";
 
   return (
     <Link href={path(`/products/${p.slug}`)} onClick={markFromList} className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-      <Card className={cn("gap-2 bg-transparent py-0 ring-0", soldOut && "opacity-60")}>
+      {/* overflow-visible: no border or background to clip, and the rounded corner would cut the offer tag's icon (bottom-left) */}
+      <Card className={cn("gap-2 overflow-visible bg-transparent py-0 ring-0", soldOut && "opacity-60")}>
         <div className="relative">
           <Img
             src={thumbUrl(p.image)}
@@ -38,7 +38,6 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
               <ImageOff className="absolute inset-0 m-auto size-8 text-muted-foreground/40" aria-hidden />
             }
           />
-          <DiscountBadge off={off} className="absolute top-2.5 right-2.5" />
           {/* photo's top-left: "Out of stock" (dark glass, reads on any photo), or else the product's tag with its icon */}
           {soldOut ? (
             <Badge className={cn(PILL, "bg-foreground/70 text-background backdrop-blur-sm")}>
@@ -47,20 +46,26 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
             </Badge>
           ) : (
             tag && (
-              <Badge className={cn(PILL, tag === "best" && "bg-best text-best-foreground")}>
+              // best seller: the flame icon alone in a round badge (its name for screen readers and on hover)
+              <Badge className={cn(PILL, tag === "best" && "w-6 bg-best px-0 text-best-foreground [&>svg]:size-3.5!")} title={tag === "best" ? t(tag) : undefined}>
                 {tag === "best" ? <Flame aria-hidden /> : <Star className="fill-current" aria-hidden />}
-                {t(tag)}
+                <span className={cn(tag === "best" && "sr-only")}>{t(tag)}</span>
               </Badge>
             )
           )}
         </div>
 
         <div className="px-1">
+          {/* above the name, side by side: the discount (solid rose) and the best price rule offer it is in (light rose, "+1") */}
+          <div className="mb-1 flex flex-wrap gap-1 empty:hidden">
+            <DiscountBadge off={off} className="h-5 px-2" />
+            <OfferTag product={p} />
+          </div>
           <h3 className="line-clamp-2 text-[15px] leading-snug group-hover:underline">
             {pick(p.name, lang)}
           </h3>
           {/* old + new price on one row */}
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5"> 
             {p.oldPrice && (
               <span className="text-xs text-destructive line-through">
                 {formatPrice(p.oldPrice)}

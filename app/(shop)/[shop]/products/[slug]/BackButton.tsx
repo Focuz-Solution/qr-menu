@@ -1,7 +1,7 @@
 "use client";
 
 import { useShopPath } from "@/lib/shop-path";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 
@@ -19,12 +19,12 @@ export function BackButton({ label }: { label: string }) {
     <Button
       variant="ghost"
       size="icon"
-      className="size-9 shrink-0 rounded-full bg-background hover:bg-background/90"
+      className="relative size-10 shrink-0 rounded-full bg-foreground/45 text-background backdrop-blur-md after:absolute after:-inset-0.5 after:content-[''] hover:bg-foreground/60 hover:text-background md:size-9 md:bg-background md:text-foreground md:hover:bg-background/90"
       aria-label={label}
       // back to the list keeps its search/filter + scroll; otherwise go to home
       onClick={() => (cameFromList ? router.back() : router.push(path()))}
     >
-      <ArrowLeft className="size-4" aria-hidden />
+      <ChevronLeft className="size-5" aria-hidden />
     </Button>
   );
 }

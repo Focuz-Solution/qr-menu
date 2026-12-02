@@ -7,6 +7,9 @@ export type CheckoutInput = {
   shop: string;
   /** cart lines: product slug, the photo picked (style), the size id picked (Admin → Sizes), quantity */
   lines: { slug: string; image: string; size?: string; qty: number }[];
+  /** the subtotal and deal discount the customer saw: only compared with the server's own, never used as prices */
+  subtotalCents: number;
+  discountCents: number;
   name: string;
   phone: string;
   provinceCode: string;

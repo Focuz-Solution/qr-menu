@@ -16,12 +16,17 @@ const toValue = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
 const show = (v: string) => v.split("-").reverse().join("/");
 
 /** a day picker: a small pill showing dd/mm/yyyy that opens a calendar; `min` / `max` grey out days outside them */
-export function DateField({ value, onChange, label, min, max }: {
+export function DateField({ value, onChange, label, min, max, className, invalid, describedBy }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   min?: string;
   max?: string;
+  /** extra classes of the box (a form input: full width, taller) */
+  className?: string;
+  invalid?: boolean;
+  /** id of its error text */
+  describedBy?: string;
 }) {
   const t = useTranslations("admin.orders");
   const lang = useLocale();
@@ -33,7 +38,12 @@ export function DateField({ value, onChange, label, min, max }: {
         <button
           type="button"
           aria-label={value ? `${label}: ${show(value)}` : label}
-          className="flex h-8 items-center gap-2 rounded-4xl border border-input bg-input/30 px-3 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          data-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={cn(
+            "flex h-8 items-center gap-2 rounded-4xl border border-input bg-input/30 px-3 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 data-invalid:border-destructive data-invalid:ring-[3px] data-invalid:ring-destructive/20",
+            className,
+          )}
         >
           <span className={cn(!value && "text-muted-foreground")}>{value ? show(value) : t("datePlaceholder")}</span>
           <CalendarDays className="size-4 text-muted-foreground" aria-hidden />

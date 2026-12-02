@@ -4,9 +4,11 @@ import { Tag } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Img } from "@/components/Img";
-import { formatPrice, priceFor, type Product, pick, sizeOf, thumbUrl, unitPrice, variantAt, wholesaleSteps } from "@/lib/shop";
+import { DiscountBadge } from "@/components/DiscountBadge";
+import { discountPercent, formatPrice, priceFor, type Product, pick, sizeOf, thumbUrl, unitPrice, variantAt, wholesaleSteps } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import { Gallery, VideoThumb } from "./Gallery";
+import { OfferBox } from "./OfferBox";
 
 // Photo on top, then a white sheet with the price. `header` and `details` are static parts rendered on the server.
 // Variant buttons (name only) pick a variant and jump the gallery to its photo (swiping to a variant's photo picks it too).
@@ -56,11 +58,12 @@ export function Variants({
   };
   const [jump, setJump] = useState<{ i: number }>();
   // the size picked (the first until the customer taps another) and the variant showing (if the photo is one);
-  // the size's own price, else the variant's, replaces the product price (no sale price on it)
+  // the size's own price, else the variant's, replaces the product price (crossed out: only a Sale price rule on it)
   const [sizeId, setSizeId] = useState(p.sizes?.[0]?.id);
   const size = sizeOf(p, sizeId);
   const current = variants.length ? variantAt(p, picked ?? "") : undefined;
   const own = size?.price ?? current?.price;
+  const was = own == null ? p.oldPrice : size?.price != null ? size.full : current?.full;
   // wholesale steps of the variant picked (with variants: none until one is picked), else of the product
   const steps = variants.length && !picked ? [] : wholesaleSteps(p, picked ?? p.image);
   // each step's unit price and saving vs the normal price of this variant + size
@@ -68,12 +71,14 @@ export function Variants({
   const stepRows = steps.map((s) => {
     const each = unitPrice(p, picked ?? p.image, size?.id, s.minQty);
     return { qty: s.minQty, each, percent: Math.round((1 - each / normal) * 100) };
-  });
+  }).filter((r) => r.each < normal); // a step that isn't cheaper than the sale price has nothing to offer
   // quantities with thousands separators (3,000), like the cart
   const format = useFormatter();
   const num = (n: number) => format.number(n);
   // a variant without a name shows as "Option 2" (its place in the list)
   const nameOf = (v: { label: string; image?: string }) => v.label || t("optionN", { n: variants.findIndex((x) => x.image === v.image) + 1 });
+  // the photo add-to-cart uses (see `footer`)
+  const toCart = variants.length ? picked : slide < images.length ? images[photo] : null;
   const stripRef = useRef<HTMLDivElement>(null);
 
   // keep the current thumbnail in view inside the strip (scrolls the strip only, not the page)
@@ -93,53 +98,59 @@ export function Variants({
 
       {/* phones: white sheet with rounded top overlapping the photo; desktop: right column */}
       <div className="relative -mx-4 -mt-6 flex flex-col gap-3 rounded-t-3xl bg-background px-4 pt-6 md:mx-0 md:mt-0 md:rounded-none md:px-0 md:pt-0">
-        {/* title row: name (+ discount badge) and price left; phones: scrollable thumbnail strip right (desktop has the column) */}
+        {/* phones: the photo thumbnails on their own row above the name, from the left (desktop has the column) */}
+        {images.length + (video ? 1 : 0) > 1 && (
+          <div
+            ref={stripRef}
+            className="relative flex gap-1.5 overflow-x-auto scrollbar-none md:hidden [&::-webkit-scrollbar]:hidden"
+          >
+            {images.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                aria-label={`${i + 1} / ${images.length}`}
+                aria-current={i === slide}
+                onClick={() => setJump({ i })}
+                className={cn(
+                  "size-11 shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
+                  i === slide ? "border-primary" : "border-transparent opacity-70",
+                )}
+              >
+                <Img src={thumbUrl(src)} alt="" sizes="44px" className="size-full" />
+              </button>
+            ))}
+            {video && (
+              <button
+                type="button"
+                aria-label={t("video")}
+                aria-current={slide === images.length}
+                onClick={() => setJump({ i: images.length })}
+                className={cn(
+                  "size-11 shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
+                  slide === images.length ? "border-primary" : "border-transparent opacity-70",
+                )}
+              >
+                <VideoThumb id={video} sizes="44px" />
+              </button>
+            )}
+          </div>
+        )}
+        {/* title row: name (+ discount badge) and price */}
         <div className="flex items-start justify-between gap-3">
-          {/* price sits right under the name, so the taller thumbnail strip doesn't push it down */}
           <div className="min-w-0 flex-1">
+            {/* the discount of the variant / size picked, as a small rose tag above the name */}
+            <DiscountBadge off={discountPercent({ price: own ?? p.price, oldPrice: was })} className="mb-1.5" />
             {header}
-            <p className="mt-1 flex items-baseline gap-3">
-              {own == null && p.oldPrice && <span className="text-lg text-destructive line-through">{formatPrice(p.oldPrice)}</span>}
-              <span className="text-2xl font-bold">{formatPrice(own ?? p.price)}</span>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              {/* the price before and now (of the variant / size picked) */}
+              {was != null && <span className="text-sm text-destructive line-through">{formatPrice(was)}</span>}
+              <span className="text-xl font-bold">{formatPrice(own ?? p.price)}</span>
             </p>
           </div>
-          {images.length + (video ? 1 : 0) > 1 && (
-            <div
-              ref={stripRef}
-              className="relative mt-1 flex max-w-[45%] shrink-0 gap-1.5 overflow-x-auto scrollbar-none md:hidden [&::-webkit-scrollbar]:hidden"
-            >
-              {images.map((src, i) => (
-                <button
-                  key={src}
-                  type="button"
-                  aria-label={`${i + 1} / ${images.length}`}
-                  aria-current={i === slide}
-                  onClick={() => setJump({ i })}
-                  className={cn(
-                    "size-11 shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
-                    i === slide ? "border-primary" : "border-transparent opacity-70",
-                  )}
-                >
-                  <Img src={thumbUrl(src)} alt="" sizes="44px" className="size-full" />
-                </button>
-              ))}
-              {video && (
-                <button
-                  type="button"
-                  aria-label={t("video")}
-                  aria-current={slide === images.length}
-                  onClick={() => setJump({ i: images.length })}
-                  className={cn(
-                    "size-11 shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
-                    slide === images.length ? "border-primary" : "border-transparent opacity-70",
-                  )}
-                >
-                  <VideoThumb id={video} sizes="44px" />
-                </button>
-              )}
-            </div>
-          )}
         </div>
+
+        {/* the running price rules: Buy X deals ("add 1 more to get 1 free"), quantity steps, sets, bundles, gifts */}
+        <OfferBox product={p} image={toCart} sizeId={size?.id} onSale={was != null} />
 
         {/* wholesale (Admin → Wholesale): "Buy more, save more" — the normal price for small quantities, then one row per
             step (quantity range · price each · saving). With variants: the picked one's steps; none picked yet → a hint */}
@@ -253,7 +264,7 @@ export function Variants({
         )}
 
         {details}
-        {footer?.(variants.length ? picked : slide < images.length ? images[photo] : null, size?.id, askPick)}
+        {footer?.(toCart, size?.id, askPick)}
       </div>
     </div>
   );
