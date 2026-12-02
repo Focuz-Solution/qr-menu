@@ -1,9 +1,10 @@
 "use client";
 
 import { useShopPath, useShopSlug } from "@/lib/shop-path";
-import { Banknote, CheckCircle2, Landmark, Loader2, LocateFixed, Minus, Plus, Send, Tag, Trash2, X } from "lucide-react";
+import { Banknote, CheckCircle2, Gift, Landmark, Loader2, LocateFixed, Minus, Plus, Send, Tag, Trash2, Truck, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Opt, Req } from "@/components/FieldMark";
@@ -21,6 +22,10 @@ import { feeFor, mapCoords, MAX_QTY, nextStep, optionsFor, type Zone } from "@/l
 import { provinceAt } from "@/lib/province-at";
 import { PROVINCES } from "@/lib/provinces";
 import type { ErrorCode } from "@/lib/result";
+import { DealBanner } from "@/components/DealBanner";
+import { useRules } from "@/components/MenuProvider";
+import { freeDelivery, type FreeDelivery } from "@/lib/price-rules";
+import { offText } from "@/components/Offers";
 import { formatPrice, type Lang, pick, thumbUrl, unitPrice, wholesaleSteps } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import { BackButton } from "../products/[slug]/BackButton";
@@ -31,7 +36,7 @@ import { ProvincePicker } from "./ProvincePicker";
 const MapPicker = dynamic(() => import("./MapPicker").then((m) => m.MapPicker), { ssr: false });
 import type { CheckoutInput, TelegramUser } from "./types";
 
-type Details = Omit<CheckoutInput, "lines" | "key" | "shop">;
+type Details = Omit<CheckoutInput, "lines" | "subtotalCents" | "discountCents" | "key" | "shop">;
 const EMPTY: Details = { name: "", phone: "", provinceCode: "", deliveryZoneId: "", address: "", landmark: "", mapUrl: "", note: "", payment: "cod", payDriver: false, telegram: null };
 const SAVED = "checkout-details"; // ponytail: details were remembered before; now only removed (old phones)
 const money = (cents: number) => formatPrice(cents / 100);
@@ -41,6 +46,7 @@ type Receipt = {
   details: Details;
   lines: { key: string; name: string; image: string; qty: number; cents: number }[];
   subtotalCents: number;
+  discountCents: number;
   deliveryFeeCents: number;
   deliveryPayDriver: boolean;
   deliveryZoneName: string;
@@ -89,7 +95,8 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
   const vname = ({ variant: v, size }: { variant: { label: string; n: number } | null; size?: { name: string } }) =>
     [v && (v.label || tp("optionN", { n: v.n })), size?.name].filter(Boolean).join(" · ");
   const lang = useLocale() as Lang;
-  const { items, total } = useCart();
+  const { items, gifts, presents, nextGift, hints, total, discountCents, nextSpend } = useCart();
+  const { delivery: freeRules } = useRules();
   // remembered on this device, per shop: the receiver's name + phone from the last order (savedReceiver) and a connected
   // Telegram (30 days); everything else starts empty. Safe to read here: the form only renders in the browser
   // (on the server the cart is empty).
@@ -168,6 +175,7 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
   const [fields, setFields] = useState<Record<string, ErrorCode>>({});
   const [error, setError] = useState<ErrorCode>();
   const [pending, start] = useTransition();
+  const router = useRouter();
   const key = useRef(crypto.randomUUID()); // same key for retries of this order → never two orders
   // a changed field drops its old error
   const clear = (k: string) =>
@@ -182,16 +190,21 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
   };
 
   const subtotalCents = Math.round(total * 100);
+  const netCents = subtotalCents - discountCents; // after Buy X get Y deals and Spend & save
   // the carriers covering the province (Shop delivery, Grab…); one → picked for them
   const options = optionsFor(zones, d.provinceCode);
   const zone = options.length === 1 ? options[0] : options.find((option) => option.id === d.deliveryZoneId);
-  const fullFeeCents = zone ? feeFor(zone, subtotalCents) : 0;
+  // a Free delivery price rule reached: every carrier is free (createOrder checks it the same way)
+  const paidCount = items.reduce((n, i) => n + i.qty, 0);
+  const freeShip = freeDelivery(freeRules, d.provinceCode, netCents, paidCount);
+  const feeOf = (option: Zone["carriers"][number]) => (freeShip ? 0 : feeFor(option, netCents));
+  const fullFeeCents = zone ? feeOf(zone) : 0;
   // "I'll pay the driver myself": only where the shop allows it and there is a fee; then no delivery fee in the order
   const canPayDriver = !!zone?.isCourier && zone.payDriver && fullFeeCents > 0;
   const payDriver = canPayDriver && d.payDriver;
   const deliveryFeeCents = payDriver ? 0 : fullFeeCents;
   const noDelivery = !!d.provinceCode && !options.length; // province chosen, but no active delivery zone covers it
-  const belowMin = minOrderCents > 0 && subtotalCents < minOrderCents;
+  const belowMin = minOrderCents > 0 && netCents < minOrderCents;
   const err = (k: string) => fields[k] && <p className="text-xs text-destructive">{te(fields[k])}</p>;
 
   function submit(e: React.FormEvent) {
@@ -200,8 +213,9 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
     setError(undefined);
     setFields({});
     start(async () => {
-      const r = await createOrder({ ...d, shop: shopSlug, deliveryZoneId: zone.id, payDriver, lines: items.map((i) => ({ slug: i.product.slug, image: i.image, size: i.size?.id, qty: i.qty })), key: key.current });
+      const r = await createOrder({ ...d, shop: shopSlug, deliveryZoneId: zone.id, payDriver, lines: items.map((i) => ({ slug: i.product.slug, image: i.image, size: i.size?.id, qty: i.qty })), key: key.current, subtotalCents, discountCents });
       if (!r.ok) {
+        if (r.error === "pricesChanged") router.refresh(); // load today's prices; they check the new total and send again
         setFields(r.fields ?? {});
         if (!r.fields) setError(r.error);
         return;
@@ -215,8 +229,13 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
         orderNo: r.data!.orderNo,
         details: d,
         deliveryZoneName: r.data!.deliveryZoneName,
-        lines: items.map((i) => ({ key: i.key, name: [pick(i.product.name, lang), vname(i)].filter(Boolean).join(" · "), image: i.image, qty: i.qty, cents: Math.round(i.price * 100) * i.qty })),
+        lines: [
+          ...items.map((i) => ({ key: i.key, name: [pick(i.product.name, lang), vname(i)].filter(Boolean).join(" · "), image: i.image, qty: i.qty + i.free, cents: Math.round(i.price * 100) * (i.qty + i.free) })),
+          ...gifts.map((g) => ({ key: g.key, name: [pick(g.product.name, lang), vname(g)].filter(Boolean).join(" · "), image: g.product.image, qty: g.count, cents: g.cents * g.count })),
+          ...presents.map((g) => ({ key: g.key, name: g.name, image: g.image, qty: g.count, cents: 0 })),
+        ],
         subtotalCents,
+        discountCents,
         deliveryFeeCents: r.data!.deliveryFeeCents,
         deliveryPayDriver: r.data!.deliveryPayDriver,
         totalCents: r.data!.totalCents,
@@ -301,9 +320,9 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
               <fieldset className="mt-2 grid gap-2">
                 <legend className="mb-2 text-sm font-medium">{t("deliveryService")} <Req /></legend>
                 {options.map((option) => {
-                  const fee = feeFor(option, subtotalCents);
+                  const fee = feeOf(option);
                   // the next price step: "spend $12 more for free delivery" / "… for $1.00 delivery"
-                  const next = nextStep(option, subtotalCents);
+                  const next = fee ? nextStep(option, netCents) : undefined;
                   return (
                     <label key={option.id} className="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm has-checked:border-primary">
                       <input
@@ -323,8 +342,8 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
                         {next && (
                           <span className="block text-xs text-primary">
                             {next.feeCents
-                              ? t("cheaperMore", { amount: money(next.fromCents - subtotalCents), fee: money(next.feeCents) })
-                              : t("freeMore", { amount: money(next.fromCents - subtotalCents) })}
+                              ? t("cheaperMore", { amount: money(next.fromCents - netCents), fee: money(next.feeCents) })
+                              : t("freeMore", { amount: money(next.fromCents - netCents) })}
                           </span>
                         )}
                       </span>
@@ -456,25 +475,127 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
                 </div>
               </div>
               </div>
+              {/* Buy X get Y reached: the free items, added by themselves; their price is taken off in the Discount row */}
+              {i.free > 0 && (
+                <p className="flex items-center justify-between gap-3 rounded-lg bg-ok px-3 py-2 text-xs font-semibold text-ok-foreground tabular-nums" aria-live="polite">
+                  <span className="flex items-center gap-1.5">
+                    <Gift className="size-3.5 shrink-0" aria-hidden />
+                    {t("freeItems", { count: i.free })}
+                  </span>
+                  <span>{formatPrice(i.price * i.free)}</span>
+                </p>
+              )}
               {/* wholesale: full width under the line (the name column is too narrow for it) */}
               <WholesaleNote line={i} />
             </li>
           ))}
+          {/* Buy X get Y: the free items that are another product, added by themselves */}
+          {gifts.map((g) => (
+            <li key={g.key} className="flex items-center gap-3 rounded-lg bg-ok p-2 pr-3" aria-live="polite">
+              <Img src={thumbUrl(g.product.image)} alt="" sizes="44px" className="size-11 shrink-0 rounded-lg" />
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-sm">{pick(g.product.name, lang)}</span>
+                {vname(g) && <span className="block text-xs font-semibold text-primary">{vname(g)}</span>}
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-ok-foreground tabular-nums">
+                  <Gift className="size-3.5 shrink-0" aria-hidden />
+                  {t("freeItems", { count: g.count })}
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-medium tabular-nums">{money(g.cents * g.count)}</span>
+            </li>
+          ))}
+          {/* Free gift price rules reached: added at $0 */}
+          {presents.map((g) => (
+            <li key={g.key} className="flex items-center gap-3 rounded-lg bg-ok p-2 pr-3" aria-live="polite">
+              {g.image ? (
+                <Img src={thumbUrl(g.image)} alt="" sizes="44px" className="size-11 shrink-0 rounded-lg" />
+              ) : (
+                <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-background text-primary">
+                  <Gift className="size-5" aria-hidden />
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-sm">{g.name}</span>
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-ok-foreground tabular-nums">
+                  <Gift className="size-3.5 shrink-0" aria-hidden />
+                  {t("freeItems", { count: g.count })}
+                </span>
+              </span>
+              <span className="shrink-0 text-sm font-medium">{t("free")}</span>
+            </li>
+          ))}
         </ul>
+        {/* Buy X deals on the way: green strips from edge to edge, between the products and the totals */}
+        {hints.map((h) => (
+          <DealBanner key={h.key} deal={h.deal} more={h.more} free={h.free} savedCents={h.savedCents} className="-mx-4" />
+        ))}
+        <FreeShipBar rules={freeRules} province={d.provinceCode} netCents={netCents} count={paidCount} />
         <Totals
-          count={items.reduce((n, i) => n + i.qty, 0)}
+          count={items.reduce((n, i) => n + i.qty + i.free, 0) + gifts.reduce((n, g) => n + g.count, 0) + presents.reduce((n, g) => n + g.count, 0)}
           subtotalCents={subtotalCents}
+          discountCents={discountCents}
           service={zone?.name}
           // not known yet → a hint instead of an amount
           delivery={noDelivery ? t("notAvailable") : !zone ? t(d.provinceCode ? "chooseDeliveryService" : "chooseProvince") : null}
           payDriver={payDriver}
           deliveryFeeCents={deliveryFeeCents}
-          totalCents={subtotalCents + deliveryFeeCents}
+          totalCents={netCents + deliveryFeeCents}
         />
+        {/* Free gift by amount / Free delivery still to reach: how much more */}
+        {nextGift && (
+          <p className="flex items-start gap-1.5 text-xs font-medium text-primary">
+            <Gift className="mt-px size-3.5 shrink-0" aria-hidden />
+            {t("giftMore", { amount: money(nextGift.moreCents), gift: nextGift.rule.gift.name })}
+          </p>
+        )}
+        {nextSpend && (
+          <p className="flex items-start gap-1.5 text-xs font-medium text-primary">
+            <Tag className="mt-px size-3.5 shrink-0" aria-hidden />
+            {t("spendMore", { amount: money(nextSpend.moreCents), off: offText(nextSpend.step) })}
+          </p>
+        )}
         {/* desktop: under the totals */}
         <div className="hidden flex-col gap-3 md:flex">{send}</div>
       </aside>
     </form>
+  );
+}
+
+/**
+ * Free delivery on the way: how much more (amount or items) with a bar that fills up, then a green "ships free" line once
+ * reached. No province yet: only the rules for every province (it never promises what the address won't get).
+ */
+function FreeShipBar({ rules, province, netCents, count }: { rules: FreeDelivery[]; province: string; netCents: number; count: number }) {
+  const t = useTranslations("checkout");
+  const goals = rules
+    .filter((r) => (province ? r.provinces.includes(province) : r.provinces.length >= PROVINCES.length))
+    .map((r) => (r.has === "amount" ? { have: netCents, need: r.cents, items: false } : { have: count, need: r.buy, items: true }));
+  if (!goals.length) return null;
+  if (goals.some((g) => g.have >= g.need)) {
+    return (
+      <p role="status" className="flex items-center gap-2 rounded-xl bg-ok px-3 py-2.5 text-sm font-medium text-ok-foreground">
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+        {t("shipDone")}
+      </p>
+    );
+  }
+  // the closest one (the most already done)
+  const goal = goals.reduce((a, b) => (b.have / b.need > a.have / a.need ? b : a));
+  const more = goal.need - goal.have;
+  const b = (chunks: React.ReactNode) => <b className="font-semibold text-foreground">{chunks}</b>;
+  const text = goal.items ? t.rich("shipMoreItems", { count: more, b }) : t.rich("shipMore", { amount: money(more), b });
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border px-3 py-2.5">
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Truck className="mt-0.5 size-4 shrink-0 text-ok-foreground" aria-hidden />
+        <span>{text}</span>
+      </p>
+      {/* the text above says it already: the bar is only a picture */}
+      <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+        {/* a sliver shows even at the start */}
+        <div className="h-full rounded-full bg-ok-foreground transition-[width] duration-500" style={{ width: `${Math.max(4, Math.round((goal.have / goal.need) * 100))}%` }} />
+      </div>
+    </div>
   );
 }
 
@@ -523,6 +644,7 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
         <Totals
           count={r.lines.reduce((n, l) => n + l.qty, 0)}
           subtotalCents={r.subtotalCents}
+          discountCents={r.discountCents}
           service={r.deliveryZoneName}
           delivery={null}
           payDriver={!!r.deliveryPayDriver}
@@ -694,7 +816,7 @@ function WholesaleNote({ line }: { line: ReturnType<typeof useCart>["items"][num
   const t = useTranslations("checkout");
   const format = useFormatter();
   const { key, product, image, size, qty } = line;
-  const next = wholesaleSteps(product, image).find((s) => s.minQty > qty);
+  const next = wholesaleSteps(product, image).find((s) => s.minQty > qty && unitPrice(product, image, size?.id, s.minQty) < line.price);
   if (!next) return null;
   return (
         <div className="flex items-center gap-2 rounded-lg bg-muted/70 py-1 pr-1 pl-3 text-xs text-muted-foreground">
@@ -718,9 +840,11 @@ function WholesaleNote({ line }: { line: ReturnType<typeof useCart>["items"][num
 
 /** the money part of the summary (checkout + receipt): soft grey panel — subtotal (· items), delivery (service on a
  *  small line under it), then the total under a dashed line */
-function Totals({ count, subtotalCents, service, delivery, payDriver, deliveryFeeCents, totalCents }: {
+function Totals({ count, subtotalCents, discountCents, service, delivery, payDriver, deliveryFeeCents, totalCents }: {
   count: number;
   subtotalCents: number;
+  /** Buy X get Y deals and Spend & save, 0 = none */
+  discountCents: number;
   /** the delivery service picked (J&T Express…) */
   service?: string;
   /** a hint shown instead of the fee while it isn't known (choose a province first…), null = show the fee */
@@ -738,6 +862,12 @@ function Totals({ count, subtotalCents, service, delivery, payDriver, deliveryFe
         <span className="text-xs"> · {t("itemsCount", { count })}</span>
       </dt>
       <dd className="text-right">{money(subtotalCents)}</dd>
+      {discountCents > 0 && (
+        <>
+          <dt className="text-muted-foreground">{t("discount")}</dt>
+          <dd className="text-right font-medium text-ok-foreground">−{money(discountCents)}</dd>
+        </>
+      )}
       <dt className="text-muted-foreground">
         {t("delivery")}
         {service && delivery === null && <span className="block text-xs">{service}</span>}

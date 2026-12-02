@@ -3,10 +3,9 @@
 import { Check, Gift, Minus, Plus, ShoppingBag, Tag, Truck, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CartLink } from "@/components/CartLink";
-import { DiscountBadge } from "@/components/DiscountBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { discountPercent, type Lang, pick, type Product } from "@/lib/shop";
+import { type Lang, pick, type Product } from "@/lib/shop";
 import { QtyInput } from "@/components/QtyInput";
 import { addToCart, cartKey, setQty, useCart } from "@/lib/cart";
 import { MAX_QTY } from "@/lib/orders";
@@ -20,7 +19,6 @@ export function ProductView({ product: p }: { product: Product }) {
   const lang = useLocale() as Lang;
   const t = useTranslations("product");
 
-  const off = discountPercent(p);
   const sections = [
     { key: "description", title: t("description"), body: pick(p.description, lang) },
     { key: "howToUse", title: t("howToUse"), body: (p.howToUse && pick(p.howToUse, lang)) },
@@ -29,7 +27,7 @@ export function ProductView({ product: p }: { product: Product }) {
 
   return (
     <article className="relative pb-6">
-      {/* phones: floats over the photo; desktop: normal row above the columns */}
+      {/* phones: back floats over the photo (the zoom button is on the right, in Gallery); desktop: normal row above the columns */}
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 pt-3 md:static md:pb-4">
         <BackButton label={t("back")} />
       </div>
@@ -40,11 +38,13 @@ export function ProductView({ product: p }: { product: Product }) {
           <div className="space-y-1">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                {p.brand && <p className="text-xl font-bold tracking-wide text-primary">{p.brand}</p>}
-                <h1 className="text-[22px] leading-snug font-medium">{pick(p.name, lang)}</h1>
+                {/* brand + name on one row: "Soie Studio Silk Scarf" (the brand bold in the shop colour) */}
+                <h1 className="text-xl leading-snug font-medium">
+                  {p.brand && <span className="font-bold tracking-wide text-primary">{p.brand} </span>}
+                  {pick(p.name, lang)}
+                </h1>
                 {!p.inStock && <Badge variant="secondary" className="h-6 px-2">{t("outOfStock")}</Badge>}
               </div>
-              <DiscountBadge off={off} className="mt-1" />
             </div>
           </div>
         }
