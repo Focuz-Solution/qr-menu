@@ -3,7 +3,12 @@ import { cache } from "react";
 import type { Product, ShopCategory, Variant } from "@/lib/shop";
 import { cleanTiers, type Tiers } from "@/lib/wholesale";
 import { prisma } from "@/lib/db";
+import { originalCents, rulesFor, saleCents } from "@/lib/price-rules";
+import { runningRules } from "@/lib/running-rules";
 import { tiersByPhoto } from "@/lib/variants";
+
+/** `{ [key]: list }`, or nothing for an empty list (fewer bytes per product) */
+const withList = <K extends string, V>(key: K, list: V[]) => (list.length ? ({ [key]: list } as Record<K, V[]>) : {});
 
 const BADGE = { new: "new", best_seller: "best", sale: "sale" } as const;
 
@@ -31,6 +36,7 @@ export const getMenu = cache(async (shopId: string | null): Promise<{ categories
         },
       },
     });
+    const running = await runningRules(shopId);
     const products = rows.flatMap((c) =>
       c.items.map((i): Product => {
         // one name/description for both languages (admin types Khmer or English): kept once, as km —
@@ -45,21 +51,34 @@ export const getMenu = cache(async (shopId: string | null): Promise<{ categories
             })
           : [];
         const variants = (Array.isArray(i.variants) ? i.variants : []) as { label: string; hex?: string; image?: string; priceCents?: number }[];
+        // Sale price rules running today: the price customers pay, and the one before (`full`) when a rule lowers it
+        const sales = rulesFor(i, running.sales);
+        const deals = rulesFor(i, running.deals).map(({ id, buy, get, percent, endsOn, free }) => ({ id, buy, get, percent, endsOn, free }));
+        const priced = (cents: number, from = cents) => {
+          const low = Math.min(cents, saleCents(from, sales));
+          return { price: low / 100, full: low < cents ? cents / 100 : undefined };
+        };
+        const own = priced(i.priceCents, originalCents(i));
         return {
           slug: i.slug,
           name: one(i.name),
           brand: i.brand ?? undefined,
           category: c.slug,
-          price: i.priceCents / 100,
-          oldPrice: i.compareAtCents != null ? i.compareAtCents / 100 : undefined,
+          ...own,
+          // in a Buy X deal: its own Discount price (Menu) isn't shown as a discount, it would look like the deal's;
+          // a Sale price rule on it still is. Only what is shown: the price stays the same
+          oldPrice: own.full != null ? originalCents(i) / 100 : i.compareAtCents != null && !deals.length ? i.compareAtCents / 100 : undefined,
           image,
           images,
-          variants: variants.map((v): Variant => ({ label: v.label, hex: v.hex, image: v.image, price: v.priceCents != null ? v.priceCents / 100 : undefined })),
-          sizes: i.sizes.map((s) => ({ id: s.size.id, name: s.size.name, order: s.size.sortOrder, price: s.priceCents != null ? s.priceCents / 100 : undefined })),
+          variants: variants.map((v): Variant => ({ label: v.label, hex: v.hex, image: v.image, ...(v.priceCents != null && priced(v.priceCents)) })),
+          sizes: i.sizes.map((s) => ({ id: s.size.id, name: s.size.name, order: s.size.sortOrder, ...(s.priceCents != null && priced(s.priceCents)) })),
           youtube: i.youtubeId ?? undefined,
           description: one(i.description),
           badges: i.badge ? [BADGE[i.badge]] : [],
           inStock: i.isAvailable,
+          deals: deals.length ? deals : undefined,
+          ...withList("combos", rulesFor(i, running.combos).map((r) => r.combo)),
+          ...withList("gifts", rulesFor(i, running.giftTargets).map((r) => r.id)),
           wholesale: tiers.length ? (Object.fromEntries(tiers) as Tiers) : undefined,
         };
       }),

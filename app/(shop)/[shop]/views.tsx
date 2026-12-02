@@ -9,6 +9,7 @@ import { appUrl } from "@/lib/app-url";
 import { richToText } from "@/lib/rich-text";
 import { brandStyles } from "@/lib/brand-colors";
 import { ShopPathProvider } from "@/lib/shop-path";
+import { expireWithRules, runningRules } from "@/lib/running-rules";
 import { shopSettings } from "@/lib/shop-settings";
 import { shopBySlug } from "@/lib/shops";
 import { fontVariables } from "../../fonts";
@@ -50,6 +51,8 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
   setRequestLocale(locale);
   // the light list (no descriptions): the cart, checkout and every page read it
   const { products } = await getMenuList(shopId);
+  const { spend, gifts, delivery } = await runningRules(shopId);
+  await expireWithRules(shopId);
   // customers' browsers get the shop texts only, not the admin panel's (a third of the file)
   const messages = Object.fromEntries(Object.entries(await getMessages()).filter(([namespace]) => namespace !== "admin"));
   // brand colour from Settings → Appearance replaces the theme's main colour (buttons, chips, prices, focus ring)
@@ -62,7 +65,7 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
       <body className="min-h-full">
         <NextIntlClientProvider messages={messages}>
           <ShopPathProvider slug={slug} base={base}>
-            <MenuProvider products={products}>
+            <MenuProvider products={products} rules={{ spend, gifts, delivery }}>
               <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4">
                 <main className="flex-1">{children}</main>
               </div>

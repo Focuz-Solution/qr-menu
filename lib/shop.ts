@@ -1,3 +1,4 @@
+import type { Combo, Deal } from "@/lib/price-rules";
 import { type Tiers, tierAt, tiersOf, tierUnitCents } from "@/lib/wholesale";
 
 /** UI languages (next-intl): Khmer default + English */
@@ -9,10 +10,11 @@ export type T = Record<Lang, string>;
 export const pick = (t: T, lang: string) => t[lang as Lang] || t.km;
 
 // size ("100 ml") or shade (hex)
-export type Variant = { label: string; hex?: string; price?: number; image?: string; };
+// `full` (here, Size and Product): the price before a Sale price rule, only while one lowers it (`price` is then the sale price)
+export type Variant = { label: string; hex?: string; price?: number; full?: number; image?: string; };
 
 /** `order`: the size's place in Admin → Sizes (so lists merged from several products keep that order) */
-export type Size = { id: string; name: string; price?: number; order: number };
+export type Size = { id: string; name: string; price?: number; full?: number; order: number };
 
 /** a category on the shop (from Admin → Menu): its slug is the anchor id, the name is shown as is */
 export type ShopCategory = { slug: string; name: string };
@@ -25,6 +27,7 @@ export type Product = {
   brand?: string;
   category: Category;
   price: number;
+  full?: number;
   oldPrice?: number;
   image: string;
   /** extra photos for the detail-page gallery (main `image` is always first) */
@@ -41,6 +44,12 @@ export type Product = {
   inStock: boolean;
   /** wholesale steps (Admin → Wholesale), only when turned on: per variant photo, "" = the product itself */
   wholesale?: Tiers;
+  /** Buy X get Y rules running today that this product is part of */
+  deals?: Deal[];
+  /** Quantity discounts, X for a set price and Bundle prices running today that this product is in */
+  combos?: Combo[];
+  /** the Free gifts by items it counts for (rule ids; the rules: useRules().gifts) */
+  gifts?: string[];
 };
 
 /** defaults until the owner saves Admin → Settings (name, logo) + fixed site config (url, currency) */
@@ -81,11 +90,17 @@ export const priceFor = (p: Product, image: string, sizeId?: string) => sizeOf(p
 /** the wholesale steps of this photo (its variant), or of the product when it has no variants */
 export const wholesaleSteps = (p: Product, image: string) =>
   tiersOf(p.wholesale, !!p.variants?.some((v) => v.image), variantAt(p, image)?.image);
-/** one unit when buying `qty` of this photo + size: the wholesale step reached, on top of priceFor */
+/** like priceFor, before any Sale price rule: what wholesale steps and deals are taken from (a sale is never added on top) */
+export function fullFor(p: Product, image: string, sizeId?: string) {
+  const own = [sizeOf(p, sizeId), variantAt(p, image), p].find((x) => x?.price != null)!;
+  return own.full ?? own.price!;
+}
+
+/** one unit when buying `qty` of this photo + size: the lowest of priceFor and the wholesale step reached */
 export function unitPrice(p: Product, image: string, sizeId: string | undefined, qty: number) {
   const base = priceFor(p, image, sizeId);
   const tier = tierAt(wholesaleSteps(p, image), qty);
-  return tier ? tierUnitCents(Math.round(base * 100), tier) / 100 : base;
+  return tier ? Math.min(base, tierUnitCents(Math.round(fullFor(p, image, sizeId) * 100), tier) / 100) : base;
 }
 
 export function discountPercent(p: { price: number; oldPrice?: number }) {

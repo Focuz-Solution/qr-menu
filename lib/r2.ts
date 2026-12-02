@@ -50,18 +50,19 @@ export async function deleteImage(url: string | null | undefined) {
 }
 
 /**
- * Delete a photo that was just removed from a product, the logo or a courier, but only when nothing else shows it:
- * no product photo and no logo in ANY shop (an admin could have pasted another shop's photo address),
+ * Delete a photo that was just removed from a product, the logo, a courier or a gift, but only when nothing else shows it:
+ * no product photo, logo or gift in ANY shop (an admin could have pasted another shop's photo address),
  * and no old order line. Photo addresses are public, so this check is what keeps one shop from deleting another's photos.
  */
 export async function deleteImageIfUnused(url: string | null | undefined) {
   if (!imageKey(url)) return;
-  const [photos, logos, orders, couriers, carriers] = await Promise.all([
+  const [photos, logos, orders, couriers, carriers, gifts] = await Promise.all([
     prisma.itemImage.count({ where: { url: url! } }),
     prisma.shopSettings.count({ where: { logoUrl: url! } }),
     prisma.orderItem.count({ where: { imageUrl: url! } }),
     prisma.deliveryZone.count({ where: { courierLogo: url! } }),
     prisma.deliveryCarrier.count({ where: { logo: url! } }),
+    prisma.gift.count({ where: { imageUrl: url! } }),
   ]);
-  if (!photos && !logos && !orders && !couriers && !carriers) await deleteImage(url);
+  if (!photos && !logos && !orders && !couriers && !carriers && !gifts) await deleteImage(url);
 }

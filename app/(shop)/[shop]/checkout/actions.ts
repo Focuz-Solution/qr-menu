@@ -12,6 +12,8 @@ import { shopBySlug } from "@/lib/shops";
 import { deliveryZones } from "@/lib/delivery";
 import { cambodiaDay, feeFor, MAX_ORDER_CENTS, MAX_QTY, normalizePhone, optionsFor, orderNumber } from "@/lib/orders";
 import { isProvinceCode, PROVINCES } from "@/lib/provinces";
+import { freeDelivery, orderDiscount, rulesFor } from "@/lib/price-rules";
+import { runningRules } from "@/lib/running-rules";
 import type { ErrorCode, Result } from "@/lib/result";
 import { formatPrice } from "@/lib/shop";
 import { shopSettings } from "@/lib/shop-settings";
@@ -71,7 +73,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   const ip = await clientIp();
   const ipHash = createHash("sha256").update(`order:${ip}`).digest("hex");
   const slugs = [...new Set(lines.map((l) => String(l.slug).slice(0, 100)))];
-  const [settings, recent, items, zones] = await Promise.all([
+  const [settings, recent, items, zones, { sales, deals, combos, gifts: giftRules, giftTargets, delivery, spend }] = await Promise.all([
     prisma.shopSettings.findUnique({ where: { shopId }, select: { orderingEnabled: true, minOrderCents: true, orderPrefix: true } }),
     prisma.order.count({ where: { shopId, ipHash, createdAt: { gte: new Date(Date.now() - RATE.minutes * 60_000) } } }),
     // products: shown, not deleted, in a shown category, in stock — at today's price
@@ -80,6 +82,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
       select: { ...lineItemSelect, slug: true, isAvailable: true },
     }),
     deliveryZones(shopId, { activeOnly: true }),
+    runningRules(shopId),
   ]);
   if (settings && !settings.orderingEnabled) return { ok: false, error: "orderingClosed" };
   if (recent >= RATE.orders) return { ok: false, error: "tooManyOrders" };
@@ -89,9 +92,48 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
 
   // unnamed variants are saved as "Option 2" in the shop's language (Admin → Orders and Telegram show it)
   const tp = await getTranslations({ locale: (await shopSettings(shopId)).language, namespace: "product" });
-  const orderLines = lines.map((l) => priceLine(bySlug.get(String(l.slug))!, l, (n) => tp("optionN", { n })));
+  const priced = lines.map((l) => {
+    const item = bySlug.get(String(l.slug))!;
+    const { normalCents, ...line } = priceLine(item, l, (n) => tp("optionN", { n }), sales);
+    const deal = {
+      product: item.slug,
+      deals: rulesFor(item, deals),
+      combos: rulesFor(item, combos).map((r) => r.combo),
+      gifts: rulesFor(item, giftTargets).map((r) => r.id),
+      normalCents,
+      unitCents: line.unitPriceCents,
+      qty: line.quantity,
+    };
+    return { line, deal };
+  });
+  // Quantity discounts lower the unit price (`units`); Buy X get Y: the free items are in the line ("×3", at its price) and in the discount
+  const { discountCents, free, extras, units, gifts: presents } = orderDiscount(priced.map((p) => p.deal), spend, giftRules);
+  const orderLines: (Omit<(typeof priced)[number]["line"], "itemId" | "imageUrl"> & { itemId?: string; imageUrl: string | null })[] = priced.map(({ line }, i) => ({
+    ...line,
+    unitPriceCents: units[i],
+    quantity: line.quantity + free[i],
+    lineTotalCents: units[i] * (line.quantity + free[i]),
+  }));
+  // the free items that are another product: own lines, at their normal price
+  const gifts = extras.length ? await prisma.item.findMany({ where: { shopId, slug: { in: extras.map((x) => x.slug) }, deletedAt: null }, select: { ...lineItemSelect, slug: true } }) : [];
+  for (const x of extras) {
+    const item = gifts.find((g) => g.slug === x.slug);
+    if (!item) return { ok: false, error: "pricesChanged" }; // deleted this very moment
+    const { normalCents, ...line } = priceLine(item, { qty: x.count }, (n) => tp("optionN", { n }), []);
+    if (normalCents !== x.cents) return { ok: false, error: "pricesChanged" };
+    orderLines.push({ ...line, unitPriceCents: x.cents, lineTotalCents: x.cents * x.count });
+  }
+  // Free gifts: own lines at $0 (a gift of its own has no product)
+  for (const g of presents) {
+    const { name, image, itemId } = g.rule.gift;
+    orderLines.push({ itemId, name, variant: null, imageUrl: image || null, unitPriceCents: 0, quantity: g.count, lineTotalCents: 0 });
+  }
   const subtotalCents = orderLines.reduce((n, l) => n + l.lineTotalCents, 0);
-  if (settings?.minOrderCents && subtotalCents < settings.minOrderCents) return { ok: false, error: "minOrder" };
+  // the minimum order and the delivery fee look at what is left to pay
+  const netCents = subtotalCents - discountCents;
+  // a rule started / ended (or a price was changed) after the page was loaded: never charge a total the customer didn't see
+  if (input.subtotalCents !== subtotalCents || input.discountCents !== discountCents) return { ok: false, error: "pricesChanged" };
+  if (settings?.minOrderCents && netCents < settings.minOrderCents) return { ok: false, error: "minOrder" };
 
   const options = optionsFor(zones, provinceCode);
   if (!options.length) return { ok: false, error: "invalid", fields: { province: "badProvince" } };
@@ -99,13 +141,15 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   const zone = options.find((option) => option.id === input.deliveryZoneId);
   if (!zone) return { ok: false, error: "invalid", fields: { deliveryZoneId: "invalid" } };
   // "I'll pay the driver myself": only when the shop allows it for this carrier; then the order has no delivery fee
-  const fullFeeCents = feeFor(zone, subtotalCents);
+  // a Free delivery price rule reached (by amount: what is left to pay; by items: how many were bought) → no fee
+  const bought = lines.reduce((n, l) => n + l.qty, 0);
+  const fullFeeCents = freeDelivery(delivery, provinceCode, netCents, bought) ? 0 : feeFor(zone, netCents);
   // couriers only: shop delivery is always charged in the order
   const deliveryPayDriver = zone.isCourier && zone.payDriver && fullFeeCents > 0 && input.payDriver === true;
   const deliveryFeeCents = deliveryPayDriver ? 0 : fullFeeCents;
-  const totalCents = subtotalCents + deliveryFeeCents;
+  const totalCents = netCents + deliveryFeeCents;
   // too big for the database's money columns (only huge wholesale quantities get here): ask the customer to split it
-  if (totalCents > MAX_ORDER_CENTS || orderLines.some((l) => l.lineTotalCents > MAX_ORDER_CENTS)) return { ok: false, error: "orderTooLarge" };
+  if (totalCents > MAX_ORDER_CENTS || subtotalCents > MAX_ORDER_CENTS || orderLines.some((l) => l.lineTotalCents > MAX_ORDER_CENTS)) return { ok: false, error: "orderTooLarge" };
   const province = PROVINCES.find((p) => p.code === provinceCode)!;
 
   // ---- save: order number from the day's counter, in one transaction ----
@@ -130,6 +174,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
           note: note || null,
           deliveryZoneName: zone.name,
           subtotalCents,
+          discountCents,
           deliveryFeeCents,
           deliveryPayDriver,
           totalCents,
@@ -158,7 +203,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   const saved = order;
   after(() => postOrderToGroup(saved.id));
   // one thank-you receipt per order (its own order number), to the customer's Telegram when they connected it
-  if (tg) after(() => receiptToCustomer(shopId, tg.chatId, { orderNo: saved.orderNo, payment, lines: orderLines, subtotalCents, deliveryFeeCents, deliveryPayDriver, totalCents }));
+  if (tg) after(() => receiptToCustomer(shopId, tg.chatId, { orderNo: saved.orderNo, payment, lines: orderLines, subtotalCents, discountCents, deliveryFeeCents, deliveryPayDriver, totalCents }));
   return { ok: true, data: { orderNo: order.orderNo, totalCents, deliveryFeeCents, deliveryPayDriver, deliveryZoneName: zone.name } };
 }
 
@@ -184,7 +229,7 @@ export async function connectTelegram(shop: string, idToken: string): Promise<Re
 async function receiptToCustomer(
   shopId: string,
   chatId: bigint,
-  o: { orderNo: string; payment: "cod" | "bank_transfer"; lines: { name: string; variant: string | null; quantity: number; lineTotalCents: number }[]; subtotalCents: number; deliveryFeeCents: number; deliveryPayDriver: boolean; totalCents: number },
+  o: { orderNo: string; payment: "cod" | "bank_transfer"; lines: { name: string; variant: string | null; quantity: number; lineTotalCents: number }[]; subtotalCents: number; discountCents: number; deliveryFeeCents: number; deliveryPayDriver: boolean; totalCents: number },
 ) {
   const { language, name } = await shopSettings(shopId);
   const t = await getTranslations({ locale: language, namespace: "checkout" });
@@ -202,6 +247,7 @@ async function receiptToCustomer(
     items.length > 30 ? `… +${items.length - 30}` : null,
     DIVIDER,
     `${e(t("subtotal"))} · ${money(o.subtotalCents)}`,
+    o.discountCents ? `${e(t("discount"))} · −${money(o.discountCents)}` : null,
     `${e(t("delivery"))} · ${o.deliveryPayDriver ? e(t("payDriverShort")) : o.deliveryFeeCents ? money(o.deliveryFeeCents) : e(t("free"))}`,
     `<b>${e(t("total"))} · ${money(o.totalCents)}</b>`,
     `💳 ${e(t(o.payment === "cod" ? "payCod" : "payBank"))}`,
