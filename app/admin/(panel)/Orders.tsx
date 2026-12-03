@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { OrderStatus, PaymentStatus } from "@/lib/generated/prisma/enums";
-import { cn } from "@/lib/utils";
+import { cn, underlineTab } from "@/lib/utils";
 import { ORDER_STATUSES } from "@/lib/order-status";
 import { localPhone, money, PaymentPill, StatusPill } from "./order-ui";
 import { DateField } from "./DateField";
@@ -25,9 +25,6 @@ import type { AdminOrderRow, OrderStats } from "./order-types";
 
 // ponytail: sort + paging in the browser (the page loads the newest 200 orders)
 const PAGE_SIZE = 20;
-// underline tab (status + payment rows)
-const TAB =
-  "h-12 gap-2 rounded-none border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent data-[state=on]:border-foreground data-[state=on]:bg-transparent data-[state=on]:text-foreground";
 // payment tabs: a dot in the payment pill's colour
 const PAY_DOT: Record<PaymentStatus, string> = { unpaid: "bg-warn-foreground", paid: "bg-ok-foreground", refunded: "bg-muted-foreground" };
 const periods = ["all", "today", "yesterday", "week", "month", "year", "custom"] as const;
@@ -200,7 +197,7 @@ export function Orders({ orders, stats, periodStarts, range, canDelete }: {
               <ToggleGroupItem
                 key={s}
                 value={s}
-                className={TAB}
+                className={underlineTab}
               >
                 {t(`status.${s}`)}
                 <span className="rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">
@@ -221,7 +218,7 @@ export function Orders({ orders, stats, periodStarts, range, canDelete }: {
             className="w-max"
           >
             {(["unpaid", "paid", "refunded"] as const).map((s) => (
-              <ToggleGroupItem key={s} value={s} className={TAB}>
+              <ToggleGroupItem key={s} value={s} className={underlineTab}>
                 <span className={cn("size-1.5 shrink-0 rounded-full", PAY_DOT[s])} aria-hidden />
                 {t(`orders.paymentStatuses.${s}`)}
                 <span className="rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground tabular-nums">

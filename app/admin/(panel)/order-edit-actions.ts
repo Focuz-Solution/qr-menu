@@ -12,6 +12,7 @@ import { isEditable } from "@/lib/order-status";
 import { syncOrderInGroup } from "@/lib/order-telegram";
 import { MAX_ORDER_CENTS, MAX_QTY, normalizePhone } from "@/lib/orders";
 import { isProvinceCode, PROVINCES } from "@/lib/provinces";
+import { runningRules } from "@/lib/running-rules";
 import type { ErrorCode, Result } from "@/lib/result";
 import type { Product } from "@/lib/shop";
 import { shopSettings } from "@/lib/shop-settings";
@@ -85,6 +86,8 @@ export async function updateOrder(id: string, input: OrderEditInput): Promise<Re
   // unnamed variants are saved as "Option 2" in the shop's language, like checkout
   const tp = slugs.length ? await getTranslations({ locale: (await shopSettings(shopId)).language, namespace: "product" }) : null;
 
+  const { sales } = await runningRules(shopId);
+
   let badPrice = false;
   const rows = lines.map((l) => {
     if ("id" in l) {
@@ -93,7 +96,7 @@ export async function updateOrder(id: string, input: OrderEditInput): Promise<Re
       return { kind: "kept" as const, id: String(l.id), unitPriceCents: unit, quantity: l.qty, lineTotalCents: unit * l.qty };
     }
     // today's price for this product / variant / size / quantity (same as checkout); a typed price replaces it
-    const line = priceLine(bySlug.get(String(l.slug))!, l, (n) => tp!("optionN", { n }));
+    const line = priceLine(bySlug.get(String(l.slug))!, l, (n) => tp!("optionN", { n }), sales);
     const unit = money(l.price, line.unitPriceCents)!;
     if (Number.isNaN(unit)) badPrice = true;
     return { kind: "added" as const, ...line, unitPriceCents: unit, lineTotalCents: unit * l.qty };
