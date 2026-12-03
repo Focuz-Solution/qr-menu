@@ -107,7 +107,7 @@ export function ProductSelect({ id, rows: list, value, label, gifts, placeholder
           {gifts ? <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden /> : <ChevronsUpDown className="size-4 shrink-0 opacity-50" aria-hidden />}
         </button>
       </PopoverTrigger>
-      <PopoverContent id={`${id}-list`} align="start" side="bottom" avoidCollisions={false} className={cn("w-(--radix-popover-trigger-width) min-w-[min(20rem,calc(100vw-2rem))] p-0 shadow-lg ring-border", !gifts && "sm:min-w-md")}>
+      <PopoverContent id={`${id}-list`} align="start" className={cn("w-(--radix-popover-trigger-width) min-w-[min(20rem,calc(100vw-2rem))] p-0 shadow-lg ring-border", !gifts && "sm:min-w-md")}>
         {/* found by name or category; the value is the id, because two products can have the same name */}
         <Command shouldFilter={false}>
           <CommandInput placeholder={gifts ? t("searchTargets") : t("searchProductOrCategory")} value={q} onValueChange={search} />
