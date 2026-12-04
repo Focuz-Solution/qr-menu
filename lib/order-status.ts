@@ -26,3 +26,7 @@ export const STATUS_TIME = {
 /** an order can still be edited (items, prices, customer, delivery) until the parcel leaves: not once shipped / delivered / cancelled */
 export const EDITABLE_STATUSES = ["new", "confirmed", "packing"] as const satisfies OrderStatus[];
 export const isEditable = (status: OrderStatus) => (EDITABLE_STATUSES as readonly OrderStatus[]).includes(status);
+
+/** the delivery fee alone can still be changed after the parcel leaves (the driver often quotes a bigger parcel's price at pickup): not once delivered / cancelled */
+export const FEE_EDITABLE_STATUSES = ["new", "confirmed", "packing", "shipped"] as const satisfies OrderStatus[];
+export const isFeeEditable = (status: OrderStatus) => (FEE_EDITABLE_STATUSES as readonly OrderStatus[]).includes(status);

@@ -15,6 +15,13 @@ function editTotals(payload: unknown) {
   return Number.isInteger(p.fromCents) && Number.isInteger(p.toCents) ? { from: p.fromCents as number, to: p.toCents as number } : null;
 }
 
+/** a "deliveryFee" history entry's fee before → after (cents; null = the customer pays the driver) */
+function feeChange(payload: unknown) {
+  const p = (payload ?? {}) as { fromCents?: unknown; toCents?: unknown };
+  const ok = (v: unknown) => v === null || Number.isInteger(v);
+  return ok(p.fromCents) && ok(p.toCents) ? { from: p.fromCents as number | null, to: p.toCents as number | null } : null;
+}
+
 type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 
 /** the Orders list loads only these columns (no events, no address, just item quantities) */
@@ -83,6 +90,8 @@ export const toAdminOrder = (o: OrderRow): AdminOrder => ({
       payment: e.type === "payment" ? ((e.payload as { to?: PaymentStatus } | null)?.to ?? null) : null,
       // an edit (Edit order): the total before and after
       edit: e.type === "edited" ? editTotals(e.payload) : null,
+      // a quick delivery fee change: the fee before and after
+      fee: e.type === "deliveryFee" ? feeChange(e.payload) : null,
       createdAt: e.createdAt,
       actor: e.actorUser?.name ?? (e.actorTelegram as { username?: string } | null)?.username ?? null,
     })),

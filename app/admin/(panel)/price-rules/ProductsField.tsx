@@ -77,9 +77,7 @@ export function ProductsField({ id, products, ids, onChange, placeholder, invali
       <PopoverContent
         id={`${id}-list`}
         align="start"
-        // always under the field (never flipped above it when space runs short: the page scrolls instead)
-        side="bottom"
-        avoidCollisions={false}
+        // under the field; not enough room below → it opens above instead
         className="flex w-(--radix-popper-anchor-width) min-w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 p-2 shadow-none ring-border"
         // opens on the categories: the search list starts only when the search box is tapped
         onOpenAutoFocus={(e) => e.preventDefault()}
