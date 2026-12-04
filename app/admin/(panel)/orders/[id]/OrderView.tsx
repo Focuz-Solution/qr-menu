@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useOptimistic, useState, useTransition } from "react";
-import { Req } from "@/components/FieldMark";
+import { Opt, Req } from "@/components/FieldMark";
 import { Img } from "@/components/Img";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { OrderStatus, PaymentStatus } from "@/lib/generated/prisma/enums";
@@ -19,7 +20,9 @@ import { mapCoords } from "@/lib/orders";
 import { RECEIPT_FORMATS, type ReceiptFormat } from "@/lib/receipt-format";
 import type { ErrorCode } from "@/lib/result";
 import { thumbUrl } from "@/lib/shop";
+import { toCents } from "@/lib/money";
 import { setOrderStatus, setPaymentStatus } from "../../order-actions";
+import { setDeliveryFee } from "../../order-edit-actions";
 import type { AdminOrder } from "../../order-types";
 import { fullAddress, localPhone, money, PaymentPill, StatusPill } from "../../order-ui";
 import { OrderEditor } from "./OrderEditor";
@@ -67,18 +70,21 @@ function CopyLocation({ url }: { url: string }) {
 
 /** one order on its own page: customer, items, totals, status buttons, history */
 /** `canChangeStatus` = the person's role has "orders.status" (else the next-step buttons are replaced by a note) */
-/** `canEdit` = may edit this order now ("orders.edit" and not shipped yet) */
+/** `canEdit` = may edit this order now ("orders.edit" and not shipped yet); `canEditFee` = may adjust only the delivery fee (until delivered) */
 /** `receipt` = how this shop prints (Admin → Settings → Printing) and what the receipt shows on top */
-export function OrderView({ order: o, canChangeStatus, canEdit, receipt }: {
+export function OrderView({ order: o, canChangeStatus, canEdit, canEditFee, receipt }: {
   order: AdminOrder;
   canChangeStatus: boolean;
   canEdit: boolean;
+  canEditFee: boolean;
   receipt: { format: ReceiptFormat; shop: ReceiptShop };
 }) {
   const t = useTranslations("admin");
   const [editing, setEditing] = useState(false);
   const format = useFormatter();
   const phone = localPhone(o.customerPhone);
+  /** a delivery fee as shown in the history: null = paid to the driver, 0 = free */
+  const feeText = (c: number | null) => (c === null ? t("orders.payDriver") : c ? money(c) : t("orders.free"));
 
   // print in the shop's format (Admin → Settings → Printing), or another one picked from the menu once
   function print(kind: ReceiptFormat) {
@@ -225,6 +231,8 @@ export function OrderView({ order: o, canChangeStatus, canEdit, receipt }: {
                     <CopyLocation url={o.mapUrl} />
                   </div>
                 )}
+                {/* delivery fee: changed right here (a bigger parcel costs more); keyed so it restarts from the saved order */}
+                <DeliveryFee key={`${o.updatedAt}-${o.deliveryFeeCents}-${o.deliveryPayDriver}`} order={o} canEdit={canEditFee} />
               </div>
             </div>
             {/* the customer's note from checkout; always shown so staff know there is none */}
@@ -258,6 +266,8 @@ export function OrderView({ order: o, canChangeStatus, canEdit, receipt }: {
                       ? t(`status.${e.toStatus}`)
                       : e.payment
                         ? t("orders.paymentChanged", { status: t(`orders.paymentStatuses.${e.payment}`) })
+                        : e.fee
+                          ? t("orders.feeChanged", { from: feeText(e.fee.from), to: feeText(e.fee.to) })
                         : e.type === "edited"
                           ? e.edit && e.edit.from !== e.edit.to
                             ? t("orderEdit.editedTotal", { from: money(e.edit.from), to: money(e.edit.to) })
@@ -555,5 +565,121 @@ function ItemsBox({ order: o, className }: { order: AdminOrder; className?: stri
         </div>
       </dl>
     </Box>
+  );
+}
+
+/**
+ * Delivery fee inside the Customer card: type a new fee (or +$0.50 / +$1 / +$2 for a bigger parcel) and save it at once,
+ * without opening Edit order; the total follows. Editable until the order is delivered or cancelled (else read-only).
+ * Saved in the history; the Telegram group message is updated.
+ */
+function DeliveryFee({ order: o, canEdit }: { order: AdminOrder; canEdit: boolean }) {
+  const t = useTranslations("admin");
+  const te = useTranslations("errors");
+  const router = useRouter();
+  const saved = o.deliveryPayDriver || !o.deliveryFeeCents ? "" : (o.deliveryFeeCents / 100).toFixed(2);
+  const [fee, setFee] = useState(saved);
+  const [error, setError] = useState<ErrorCode>();
+  const [pending, start] = useTransition();
+  const shown = o.deliveryPayDriver ? t("orders.payDriver") : o.deliveryFeeCents ? money(o.deliveryFeeCents) : t("orders.free");
+
+  if (!canEdit) {
+    return (
+      <div className="mt-3 border-t pt-3">
+        <p className="text-xs font-semibold text-muted-foreground">{t("orders.delivery")}</p>
+        <p className="text-sm">
+          {shown} <span className="text-muted-foreground">· {o.deliveryZoneName}</span>
+        </p>
+      </div>
+    );
+  }
+
+  const feeCents = toCents(fee) ?? 0;
+  const bad = Number.isNaN(feeCents);
+  const changed = fee !== saved;
+  const total = o.subtotalCents + (bad ? 0 : feeCents) - o.discountCents;
+  const save = (next: { fee: string; payDriver: boolean }) =>
+    start(async () => {
+      setError(undefined);
+      const r = await setDeliveryFee(o.id, { updatedAt: o.updatedAt, ...next });
+      if (!r.ok) {
+        setError(r.fields?.deliveryFee ?? r.error);
+        // someone changed the order meanwhile: show the fresh order
+        if (r.error === "orderChanged") router.refresh();
+      }
+    });
+  const add = (cents: number) => setFee((((bad ? 0 : feeCents) + cents) / 100).toFixed(2));
+
+  return (
+    <form
+      className="mt-3 flex flex-col gap-2 border-t pt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (bad) return setError("badPrice");
+        save({ fee, payDriver: false });
+      }}
+    >
+      <Label htmlFor="order-fee" className="text-xs font-semibold text-muted-foreground">
+        {t("orders.delivery")} <Opt /> · <span className="font-normal">{o.deliveryZoneName}</span>
+      </Label>
+      {o.deliveryPayDriver ? (
+        // paid to the driver: no amount in the total; one tap brings the fee back into the order
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>{t("orders.payDriver")}</span>
+          <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => save({ fee: "", payDriver: false })}>
+            {t("orders.chargeFee")}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-28">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden>$</span>
+              <Input
+                id="order-fee"
+                inputMode="decimal"
+                value={fee}
+                onChange={(e) => setFee(e.target.value.replace(/[^\d.]/g, "").slice(0, 12))}
+                onKeyDown={(e) => { if (e.key === "Escape") { setFee(saved); setError(undefined); } }}
+                placeholder="0.00"
+                aria-invalid={bad || !!error || undefined}
+                className="h-9 pl-6 tabular-nums"
+              />
+            </div>
+            {/* quick raise for a bigger parcel */}
+            {[50, 100, 200].map((c) => (
+              <Button key={c} type="button" variant="outline" size="sm" className="tabular-nums" onClick={() => add(c)} disabled={pending}>
+                +{money(c)}
+              </Button>
+            ))}
+          </div>
+          {changed && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" size="sm" disabled={pending || bad}>
+                {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
+                {t("orders.saveFee")}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => { setFee(saved); setError(undefined); }}>
+                {t("orderEdit.cancel")}
+              </Button>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t("orders.newTotal")}: <span className="font-semibold text-foreground">{money(total)}</span>
+              </span>
+            </div>
+          )}
+          {!changed && (
+            <button
+              type="button"
+              className="w-fit text-xs text-muted-foreground underline-offset-2 hover:underline"
+              disabled={pending}
+              onClick={() => save({ fee: "", payDriver: true })}
+            >
+              {t("orderEdit.payDriver")}
+            </button>
+          )}
+        </>
+      )}
+      {error && <p role="alert" className="text-xs text-destructive">{te(error)}</p>}
+    </form>
   );
 }

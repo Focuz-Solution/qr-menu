@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
-import { isEditable } from "@/lib/order-status";
+import { isEditable, isFeeEditable } from "@/lib/order-status";
 import { isReceiptFormat } from "@/lib/receipt-format";
 import { shop as defaults } from "@/lib/shop";
 import { orderInclude, toAdminOrder } from "../../order-data";
@@ -24,6 +24,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   if (!row) notFound();
   // Edit order: only for people who may, and only until the parcel leaves
   const canEdit = can(me, "orders.edit") && isEditable(row.status);
+  // Adjust delivery fee: also after the parcel leaves (until delivered / cancelled)
+  const canEditFee = can(me, "orders.edit") && isFeeEditable(row.status);
   const receipt = {
     format: isReceiptFormat(settings?.receiptFormat) ? settings.receiptFormat : "receipt",
     shop: {
@@ -34,5 +36,5 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
       brandColor: settings?.brandColor ?? null,
     },
   } as const;
-  return <OrderView order={toAdminOrder(row)} canChangeStatus={can(me, "orders.status")} canEdit={canEdit} receipt={receipt} />;
+  return <OrderView order={toAdminOrder(row)} canChangeStatus={can(me, "orders.status")} canEdit={canEdit} canEditFee={canEditFee} receipt={receipt} />;
 }

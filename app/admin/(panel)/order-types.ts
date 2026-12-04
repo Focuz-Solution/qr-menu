@@ -44,7 +44,7 @@ export type AdminOrder = {
     /** the product it came from (null = deleted since) */
     itemId: string | null;
   }[];
-  events: { id: string; type: string; toStatus: OrderStatus | null; payment: PaymentStatus | null; /** an edit: the total before → after (cents) */ edit: { from: number; to: number } | null; createdAt: Date; actor: string | null }[];
+  events: { id: string; type: string; toStatus: OrderStatus | null; payment: PaymentStatus | null; /** an edit: the total before → after (cents) */ edit: { from: number; to: number } | null; /** a delivery fee change: before → after (cents, null = customer pays the driver) */ fee: { from: number | null; to: number | null } | null; createdAt: Date; actor: string | null }[];
 };
 
 /** one row of the Orders list: only what the table, search, sort and CSV report use (the order page loads the rest) */

@@ -51,7 +51,6 @@ export function RuleOverlap({ form, items, others }: { form: RuleInput; items: T
               <Link href={`/admin/price-rules/${rule.id}`} target="_blank" className="font-medium underline underline-offset-2">{rule.name}</Link>
               <span className="text-foreground/70">
                 {" "}· {dates(rule)}
-                {!rule.isActive && ` · ${t("statuses.paused")}`}
                 {!BUILT_TYPES.includes(rule.type) && ` · ${t("notApplied")}`}
               </span>
               <span className="block truncate" title={both.slice(0, 20).map((i) => i.name).join(", ")}>
