@@ -41,12 +41,13 @@ export async function ruleTargets(shopId: string): Promise<Targets> {
   };
 }
 
-/** this shop's other rules that change a price and haven't ended, for the overlap warning (RuleOverlap) */
+/** this shop's other running (not paused) rules that change a price and haven't ended, for the overlap warning (RuleOverlap) */
 export async function otherRules(shopId: string, exceptId?: string): Promise<OtherRule[]> {
   const rules = await prisma.priceRule.findMany({
     where: {
       shopId,
       ...(exceptId && { id: { not: exceptId } }),
+      isActive: true, // a paused rule gives nothing, so it can't clash
       type: { in: ["sale_price", "buy_x_get_y", "buy_x_next_percent", "quantity_discount", "set_price", "bundle_price", "spend_save"] },
       OR: [{ endsOn: null }, { endsOn: { gte: new Date(cambodiaToday()) } }],
     },
