@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { toCents } from "@/lib/money";
 import { lineItemSelect, priceLine } from "@/lib/order-lines";
-import { isEditable } from "@/lib/order-status";
+import { isEditable, isFeeEditable } from "@/lib/order-status";
 import { syncOrderInGroup } from "@/lib/order-telegram";
 import { MAX_ORDER_CENTS, MAX_QTY, normalizePhone } from "@/lib/orders";
 import { isProvinceCode, PROVINCES } from "@/lib/provinces";
@@ -158,6 +158,58 @@ export async function updateOrder(id: string, input: OrderEditInput): Promise<Re
   }
 
   // the order's message in the shop's Telegram group shows the new items and total (never fails the save)
+  after(() => syncOrderInGroup(id));
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/**
+ * Quick "Adjust delivery fee" on the order page (a big / heavy parcel costs more to send): only the fee changes and the
+ * total follows. Allowed until the order is delivered or cancelled. `fee` = dollars as typed ("" = free).
+ */
+export async function setDeliveryFee(id: string, input: { updatedAt: string; fee: string; payDriver: boolean }): Promise<Result> {
+  const me = await requireUser("orders.edit");
+  const shopId = me.shop.id;
+  if (!UUID.test(String(id))) return { ok: false, error: "notFound" };
+  const order = await prisma.order.findFirst({
+    where: { id, shopId },
+    select: { status: true, updatedAt: true, subtotalCents: true, discountCents: true, deliveryFeeCents: true, deliveryPayDriver: true, totalCents: true },
+  });
+  if (!order) return { ok: false, error: "notFound" };
+  if (!isFeeEditable(order.status)) return { ok: false, error: "orderLocked" };
+  if (String(input?.updatedAt) !== order.updatedAt.toISOString()) return { ok: false, error: "orderChanged" };
+
+  const payDriver = input.payDriver === true;
+  const feeCents = payDriver ? 0 : money(input.fee, 0)!;
+  if (Number.isNaN(feeCents)) return { ok: false, error: "invalid", fields: { deliveryFee: "badPrice" } };
+  if (order.discountCents > order.subtotalCents + feeCents) return { ok: false, error: "invalid", fields: { deliveryFee: "discountTooBig" } };
+  const totalCents = order.subtotalCents + feeCents - order.discountCents;
+  if (feeCents > MAX_ORDER_CENTS || totalCents > MAX_ORDER_CENTS) return { ok: false, error: "orderTooLarge" };
+  if (feeCents === order.deliveryFeeCents && payDriver === order.deliveryPayDriver) return { ok: true };
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id, shopId, updatedAt: order.updatedAt, status: order.status },
+        data: { deliveryFeeCents: feeCents, deliveryPayDriver: payDriver, totalCents, updatedAt: new Date() },
+      });
+      if (!count) throw new Changed();
+      // history: the fee before → after (null = the customer pays the driver)
+      await tx.orderEvent.create({
+        data: {
+          orderId: id,
+          type: "deliveryFee",
+          actorUserId: me.id,
+          payload: { fromCents: order.deliveryPayDriver ? null : order.deliveryFeeCents, toCents: payDriver ? null : feeCents },
+        },
+      });
+    });
+  } catch (cause) {
+    if (cause instanceof Changed) return { ok: false, error: "orderChanged" };
+    console.error("[orders] delivery fee change failed:", cause);
+    return { ok: false, error: "server" };
+  }
+
   after(() => syncOrderInGroup(id));
   revalidatePath("/admin", "layout");
   return { ok: true };
