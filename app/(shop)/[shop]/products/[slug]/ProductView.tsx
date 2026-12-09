@@ -26,7 +26,7 @@ export function ProductView({ product: p }: { product: Product }) {
   ].filter((s) => s.body);
 
   return (
-    <article className="relative pb-6">
+    <article className="relative md:pb-6">
       {/* phones: back floats over the photo (the zoom button is on the right, in Gallery); desktop: normal row above the columns */}
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 pt-3 md:static md:pb-4">
         <BackButton label={t("back")} />
@@ -52,11 +52,11 @@ export function ProductView({ product: p }: { product: Product }) {
         video={p.youtube || undefined}
         footer={(image, sizeId, askPick) => <AddToCart slug={p.slug} image={image} sizeId={sizeId} disabled={!p.inStock} askPick={askPick} />}
         details={
-          // always open: each section a soft grey card (title + text), no collapse arrow
+          // always open: each section a frosted glass card (title + text), no collapse arrow
           // the sheet's own 12px gap separates it from the choices above (no extra top padding)
           <div className="space-y-3">
             {sections.map((s) => (
-              <section key={s.key} className="space-y-2 rounded-2xl bg-muted/60 p-4">
+              <section key={s.key} className="glass-panel space-y-2 rounded-3xl p-4">
                 <h2 className="font-semibold">{s.title}</h2>
                 <div className="leading-relaxed whitespace-pre-line text-muted-foreground">
                   {s.key === "howToUse" ? <Steps text={s.body!} /> : s.key === "description" ? <Description text={s.body!} /> : s.body}
@@ -78,13 +78,17 @@ function AddToCart({ slug, image, sizeId, disabled, askPick }: { slug: string; i
   const key = cartKey(slug, image ?? "", sizeId);
   const qty = useCart().items.find((i) => i.key === key)?.qty ?? 0;
   return (
-    <div className="flex gap-2 pt-2">
+    // pinned to the bottom of the screen while the description scrolls under it (sticky in the product sheet / right
+    // column, so it never covers anything below the product); clear frosted glass, the text behind it blurred.
+    // phones: a full-width bar with a thin bright top edge, above the iPhone home bar.
+    // desktop: a floating glass capsule 16px above the screen edge, the buttons inset from its edge, a bright rim + soft shadow
+    <div className="glass-bar sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-white/60 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [--glass-alpha:45%] [--glass-blur:26px] shadow-[0_-1px_0_rgb(0_0_0/0.04)] md:bottom-4 md:mx-0 md:mt-2 md:rounded-[1.75rem] md:border-0 md:p-2.5 md:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.7),inset_0_1px_0_rgb(255_255_255/0.95),0_18px_40px_-18px_rgb(0_0_0/0.35)]">
       <Button size="lg" className="h-12 flex-1 rounded-full" disabled={disabled || image === null || qty > 0} onClick={() => (image === undefined ? askPick() : image !== null && addToCart(key))}>
         <ShoppingBag className="size-5" aria-hidden />
         {t("addToBag")}
       </Button>
       {qty > 0 && (
-        <div className="flex h-12 shrink-0 items-center rounded-full border">
+        <div className="glass-button flex h-12 shrink-0 items-center rounded-full active:scale-100!">
           <Button variant="ghost" size="icon" className="h-11 w-10 rounded-full" aria-label={t("less")} onClick={() => setQty(key, qty - 1)}>
             <Minus className="size-4" aria-hidden />
           </Button>
@@ -94,7 +98,7 @@ function AddToCart({ slug, image, sizeId, disabled, askPick }: { slug: string; i
           </Button>
         </div>
       )}
-      {qty > 0 && <CartLink className="size-12 border" />}
+      {qty > 0 && <CartLink className="glass-button size-12" />}
     </div>
   );
 }

@@ -17,10 +17,10 @@ import { TOGGLE_SEARCH } from "./Header";
 
 // pill chip (categories / brands)
 const CHIP =
-  "h-11 shrink-0 rounded-full bg-background px-4 text-sm font-normal text-primary whitespace-nowrap hover:text-primary data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:font-semibold data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
+  "glass-button h-11 shrink-0 rounded-full px-4 text-sm font-normal text-primary whitespace-nowrap hover:text-primary data-[state=on]:glass-gloss data-[state=on]:bg-primary data-[state=on]:font-semibold data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
 // tab (template "filter": Show all / By category / By brand / Discount): plain text, the open one a filled pill
 const TAB =
-  "h-11 shrink-0 rounded-full px-6 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
+  "h-11 shrink-0 rounded-full px-6 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:glass-gloss data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
 
 type Tab = "all" | "category" | "brand" | "sale";
 const onSale = (p: Product) => !!p.oldPrice && p.oldPrice > p.price;
@@ -144,10 +144,10 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
     <>
       {/* search (when open) + category row stay pinned under the sticky header (--shop-header: 72px = py-2 + 56px logo),
           and slide up to the very top together with it while the header is hidden (scrolling down) */}
-      <div className="sticky top-(--shop-header) z-10 -mx-4 bg-background/95 px-4 backdrop-blur motion-safe:transition-[top] motion-safe:duration-300">
+      <div className="glass-bar sticky top-(--shop-header) z-10 -mx-4 px-4 [--glass-alpha:38%] [--glass-blur:28px] shadow-[inset_0_-1px_0_rgb(255_255_255/0.7),0_8px_24px_-16px_rgb(0_0_0/0.18)] md:rounded-b-3xl motion-safe:transition-[top] motion-safe:duration-300">
         {searching && (
           <div className="py-2">
-            <div className="flex h-12 items-center rounded-xl border bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
+            <div className="glass-panel flex h-12 items-center rounded-2xl focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
               <Search className="ml-3.5 size-5 shrink-0 text-foreground" strokeWidth={1.75} aria-hidden />
               <Input
                 ref={inputRef}
@@ -165,7 +165,7 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
                 // empty box: the ✕ closes the search bar; with text it clears first
                 onClick={() => (q ? setQ("") : setSearching(false))}
                 aria-label={q ? t("home.clearSearch") : t("product.close")}
-                className="grid size-11 shrink-0 place-items-center rounded-r-xl text-muted-foreground hover:text-foreground"
+                className="grid size-11 shrink-0 place-items-center rounded-r-2xl text-muted-foreground hover:text-foreground"
               >
                 <X className="size-5" aria-hidden />
               </button>
@@ -268,7 +268,7 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
                 src={items[0].image}
                 alt=""
                 sizes="(min-width: 1024px) 100px, 25vw"
-                className="aspect-square w-full rounded-full border"
+                className="aspect-square w-full rounded-full border border-white/80 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.25)]"
               />
               <span className="line-clamp-1 w-full text-xs font-medium">{brandTab ? v : nameOf(v)}</span>
               <span className="-mt-1 text-[11px] text-primary">{t("home.productCount", { count: items.length })}</span>
@@ -318,7 +318,7 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
                 <SizeFilter sizes={sizes} value={sel} onChange={(v) => setSizeSel((all) => ({ ...all, [cat]: v }))} />
               )}
             </div>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
               {items.map((p, j) => (
                 // top row of the first section is above the fold — one of these is the LCP image
                 <ProductCard key={p.slug} product={p} priority={i === 0 && j < 4} />
@@ -359,7 +359,9 @@ function SizeFilter({ sizes, value, onChange }: { sizes: (Size & { count: number
           aria-label={t("filterSize")}
           className={cn(
             "relative ml-auto flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-3 focus-visible:ring-ring/50",
-            value.length ? "bg-primary/10 font-semibold text-primary" : "text-foreground hover:bg-muted",
+            // a glass pill like the chips; with sizes picked: brand-colour text + a soft brand ring
+            "glass-button",
+            value.length ? "font-semibold text-primary ring-1 ring-primary/40" : "text-foreground hover:bg-background/80",
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
@@ -373,9 +375,13 @@ function SizeFilter({ sizes, value, onChange }: { sizes: (Size & { count: number
           )}
         </button>
       </PopoverTrigger>
-      {/* flat box: thin border, no shadow */}
-      <PopoverContent align="end" className="w-72 gap-0 p-0 shadow-none ring-foreground/10">
-        <div className="flex h-12 items-center justify-between gap-2 border-b pr-2 pl-4">
+      {/* liquid glass box: clear, the products behind bent like through water + blurred (a frosted blur on iPhone),
+          a bright edge, top shine and a soft deep shadow (solid when the browser can't blur or "reduce transparency" is on) */}
+      <PopoverContent
+        align="end"
+        className="glass-liquid w-72 gap-0 rounded-3xl bg-popover/35 p-0 ring-0 supports-[not(backdrop-filter:blur(1px))]:bg-popover [@media(prefers-reduced-transparency:reduce)]:bg-popover"
+      >
+        <div className="flex h-12 items-center justify-between gap-2 border-b border-white/60 pr-2 pl-4">
           <p className="text-sm font-semibold">{t("filterSize")}</p>
           {value.length > 0 && (
             <button type="button" onClick={() => change([])} className="h-9 rounded-full px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -388,7 +394,7 @@ function SizeFilter({ sizes, value, onChange }: { sizes: (Size & { count: number
             const on = value.includes(z.id);
             return (
               <li key={z.id}>
-                <label className="flex h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-muted/60">
+                <label className="flex h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-white/50">
                   <Checkbox checked={on} onCheckedChange={(c) => toggle(z.id, c === true)} />
                   <span className={cn("min-w-0 flex-1 truncate", on && "font-medium")}>{z.name}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">{z.count}</span>

@@ -24,8 +24,8 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
   const PILL = "absolute top-2.5 left-2.5 h-6 gap-1 border-0 px-2.5 text-[11px] font-semibold shadow-sm [&>svg]:size-3!";
 
   return (
-    <Link href={path(`/products/${p.slug}`)} onClick={markFromList} className="group rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-      {/* overflow-visible: no border or background to clip, and the rounded corner would cut the offer tag's icon (bottom-left) */}
+    <Link href={path(`/products/${p.slug}`)} onClick={markFromList} className="glass-panel group block rounded-[1.75rem] p-1.5 pb-3 outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:scale-[0.98]">
+      {/* the glass card is the link around it; overflow-visible: the rounded corner would cut the offer tag's icon (bottom-left) */}
       <Card className={cn("gap-2 overflow-visible bg-transparent py-0 ring-0", soldOut && "opacity-60")}>
         <div className="relative">
           <Img
@@ -33,7 +33,7 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
             alt={pick(p.name, lang)}
             sizes="(min-width: 1024px) 220px, (min-width: 768px) 30vw, 50vw"
             priority={priority}
-            className="aspect-[1/1.05] rounded-3xl"
+            className="aspect-[1/1.05] rounded-[1.375rem]"
             fallback={
               <ImageOff className="absolute inset-0 m-auto size-8 text-muted-foreground/40" aria-hidden />
             }
@@ -55,7 +55,7 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
           )}
         </div>
 
-        <div className="px-1">
+        <div className="px-1.5">
           {/* above the name, side by side: the discount (solid rose) and the best price rule offer it is in (light rose, "+1") */}
           <div className="mb-1 flex flex-wrap gap-1 empty:hidden">
             <DiscountBadge off={off} className="h-5 px-2" />
