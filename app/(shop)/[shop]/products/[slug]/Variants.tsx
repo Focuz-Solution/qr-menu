@@ -41,10 +41,13 @@ export function Variants({
   // variants with a photo (a variant is its photo); none picked until the customer taps one (or swipes to its photo)
   const variants = (p.variants ?? []).filter((v) => v.image && images.includes(v.image));
   const [picked, setPicked] = useState<string>();
-  // "Add to bag" tapped before picking: the option row shows a red hint until one is picked
-  const [needPick, setNeedPick] = useState(false);
+  // "Add to bag" tapped before picking: the option row shows a red hint until one is picked, and shakes on each tap
+  // (`asked` counts the taps: it re-mounts the row so the shake plays again; 0 = not asked)
+  const [asked, setAsked] = useState(0);
+  const needPick = asked > 0;
+  const setNeedPick = (v: false) => v === false && setAsked(0);
   const askPick = () => {
-    setNeedPick(true);
+    setAsked((n) => n + 1);
     document.getElementById("product-options")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const onSlide = (i: number) => {
@@ -96,8 +99,8 @@ export function Variants({
         <Gallery images={images} alt={pick(p.name, lang)} onIndexChange={onSlide} jump={jump} video={video} />
       </div>
 
-      {/* phones: white sheet with rounded top overlapping the photo; desktop: right column */}
-      <div className="relative -mx-4 -mt-6 flex flex-col gap-3 rounded-t-3xl bg-background px-4 pt-6 md:mx-0 md:mt-0 md:rounded-none md:px-0 md:pt-0">
+      {/* phones: frosted white sheet with rounded top overlapping the photo (see-through, no blur: it is tall); desktop: right column */}
+      <div className="relative -mx-4 -mt-6 flex flex-col gap-3 rounded-t-3xl bg-background/85 px-4 pt-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),0_-10px_30px_-16px_rgb(0_0_0/0.2)] md:mx-0 md:mt-0 md:rounded-none md:bg-transparent md:px-0 md:pt-0 md:shadow-none">
         {/* phones: the photo thumbnails on their own row above the name, from the left (desktop has the column) */}
         {images.length + (video ? 1 : 0) > 1 && (
           <div
@@ -202,7 +205,13 @@ export function Variants({
           <div id="product-options" className="space-y-2 pt-1">
             {/* title only: the chosen variant is the highlighted button; red hint when add-to-cart needs one */}
             <p className="text-sm text-muted-foreground">{t("option")}</p>
-            <div role="radiogroup" aria-label={t("option")} className="flex flex-wrap gap-2">
+            <div
+              key={asked}
+              role="radiogroup"
+              aria-label={t("option")}
+              aria-describedby={needPick ? "product-options-hint" : undefined}
+              className={cn("flex flex-wrap gap-2", needPick && "animate-attention")}
+            >
               {variants.map((v) => {
                 const i = images.indexOf(v.image!);
                 const on = v.image === picked;
@@ -219,8 +228,8 @@ export function Variants({
                     }}
                     className={cn(
                       // 36px pill; the invisible after: edge keeps a 44px tap area
-                      "relative flex h-9 items-center rounded-full border bg-background px-3.5 text-sm transition-colors outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-3 focus-visible:ring-ring/50",
-                      on ? "border-primary font-medium ring-1 ring-primary" : "hover:border-foreground/30",
+                      "glass-button relative flex h-9 items-center rounded-full px-3.5 text-sm transition-colors outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-3 focus-visible:ring-ring/50",
+                      on ? "font-medium ring-2 ring-primary" : needPick ? "ring-1 ring-destructive/60" : "hover:bg-background/85",
                     )}
                   >
                     {nameOf(v)}
@@ -229,7 +238,7 @@ export function Variants({
               })}
             </div>
             {needPick && (
-              <p role="alert" className="text-sm text-destructive">
+              <p id="product-options-hint" role="alert" className="text-sm text-destructive">
                 {t("chooseOption")}
               </p>
             )}
@@ -251,8 +260,8 @@ export function Variants({
                     aria-checked={on}
                     onClick={() => setSizeId(s.id)}
                     className={cn(
-                      "relative flex h-9 items-center rounded-full border bg-background px-3.5 text-sm transition-colors outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-3 focus-visible:ring-ring/50",
-                      on ? "border-primary font-medium ring-1 ring-primary" : "hover:border-foreground/30",
+                      "glass-button relative flex h-9 items-center rounded-full px-3.5 text-sm transition-colors outline-none after:absolute after:-inset-y-1 after:inset-x-0 focus-visible:ring-3 focus-visible:ring-ring/50",
+                      on ? "font-medium ring-2 ring-primary" : "hover:bg-background/85",
                     )}
                   >
                     {s.name}

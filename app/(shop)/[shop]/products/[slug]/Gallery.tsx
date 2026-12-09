@@ -225,7 +225,7 @@ export function Gallery({
                 ) : (
                   <button type="button" onClick={() => setPlaying(true)} aria-label={t("playVideo")} className="group absolute inset-0">
                     <Img src={videoThumb(video)} alt="" sizes="(min-width: 768px) 440px, 100vw" contain className="size-full bg-transparent" />
-                    <span className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-background/90 shadow-lg transition-transform group-hover:scale-105">
+                    <span className="glass-button absolute inset-0 m-auto grid size-16 place-items-center rounded-full transition-transform group-hover:scale-105">
                       <Play className="ml-1 size-7 fill-primary text-primary" aria-hidden />
                     </span>
                   </button>
@@ -251,7 +251,7 @@ export function Gallery({
           onClick={() => setViewing(true)}
           aria-label={t("viewPhoto")}
           // 40px circle; the invisible ::after edge grows the tap area to 44px
-          className="absolute top-3 right-4 z-10 grid size-10 place-items-center rounded-full bg-foreground/45 text-background backdrop-blur-md after:absolute after:-inset-0.5 after:content-[''] hover:bg-foreground/60 md:hidden"
+          className="glass-button absolute top-3 right-4 z-10 grid size-10 place-items-center rounded-full text-foreground after:absolute after:-inset-0.5 after:content-[''] hover:bg-background/85 md:hidden"
         >
           <Expand className="size-4.5" aria-hidden />
         </button>
@@ -262,7 +262,7 @@ export function Gallery({
           type="button"
           onClick={() => setViewing(true)}
           // small pill (24px); the invisible ::after ring grows the tap area to 44px
-          className="absolute right-3 bottom-3 hidden h-6 md:flex items-center gap-1 rounded-full bg-background/80 px-2.5 text-[11px] font-medium text-foreground shadow-md ring-1 ring-foreground/5 backdrop-blur-md after:absolute after:-inset-2.5 after:content-[''] hover:bg-background"
+          className="glass-button absolute right-3 bottom-3 hidden h-6 md:flex items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-foreground after:absolute after:-inset-2.5 after:content-[''] hover:bg-background"
         >
           <Expand className="size-3 text-primary" strokeWidth={2} aria-hidden />
           {t("viewPhoto")}
