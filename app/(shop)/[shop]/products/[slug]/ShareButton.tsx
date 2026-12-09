@@ -48,7 +48,7 @@ export function ShareButton({ title, labels }: { title: string; labels: Labels }
         <Button
           variant="ghost"
           size="icon"
-          className="relative size-10 shrink-0 rounded-full bg-foreground/45 text-background backdrop-blur-md after:absolute after:-inset-0.5 after:content-[''] hover:bg-foreground/60 hover:text-background md:size-9 md:bg-background md:text-foreground md:hover:bg-background/90"
+          className="glass-button relative size-10 shrink-0 rounded-full text-foreground after:absolute after:-inset-0.5 after:content-[''] hover:bg-background/85 hover:text-foreground md:size-9"
           aria-label={copied ? labels.copied : labels.share}
           title={copied ? labels.copied : labels.share}
         >

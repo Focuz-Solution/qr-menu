@@ -76,7 +76,7 @@ export function Checkout({ zones, minOrderCents, orderingEnabled, telegramBotId 
           </Button>
         </div>
       ) : !orderingEnabled ? (
-        <p className="rounded-2xl bg-secondary p-4 text-sm">{t("closed")}</p>
+        <p className="glass-panel rounded-3xl p-4 text-sm">{t("closed")}</p>
       ) : (
         <CheckoutForm zones={zones} minOrderCents={minOrderCents} telegramBotId={telegramBotId} onDone={setReceipt} />
       )}
@@ -263,7 +263,7 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
       {/* "contents" on phones: its sections join the page's column, so payment can move up under the summary */}
       <div className="contents md:flex md:min-w-0 md:flex-col md:gap-5">
         {/* who receives it */}
-        <section className="flex min-w-0 flex-col gap-4 rounded-2xl border p-4">
+        <section className="glass-panel flex min-w-0 flex-col gap-4 rounded-3xl p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 className="font-semibold">{t("receiver")}</h2>
             {/* filled in from this device's last order: say so, and let someone else clear it */}
@@ -293,13 +293,13 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
         </section>
 
         {/* where to deliver */}
-        <section className="flex min-w-0 flex-col gap-4 rounded-2xl border p-4">
+        <section className="glass-panel flex min-w-0 flex-col gap-4 rounded-3xl p-4">
           <h2 className="font-semibold">{t("deliverTo")}</h2>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="province">{t("province")} <Req /></Label>
               {/* one tap: the phone's location picks the province (permission is asked only then) */}
-              <Button type="button" variant="ghost" size="sm" className="-mr-2 h-11 text-primary" disabled={locating} onClick={locateMe}>
+              <Button type="button" variant="ghost" size="sm" className="glass-button relative h-9 px-3.5 text-primary after:absolute after:-inset-1 after:content-['']" disabled={locating} onClick={locateMe}>
                 {locating ? <Loader2 className="animate-spin" aria-hidden /> : <LocateFixed aria-hidden />}
                 {t(locating ? "locating" : "useMyLocation")}
               </Button>
@@ -395,7 +395,7 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
         </section>
 
         {/* payment: right after the summary on phones */}
-        <fieldset className="-order-1 flex min-w-0 flex-col gap-3 rounded-2xl border p-4 md:order-none">
+        <fieldset className="glass-panel -order-1 flex min-w-0 flex-col gap-3 rounded-3xl p-4 md:order-none">
           <legend className="sr-only">{t("payment")}</legend>
           <p className="font-semibold" aria-hidden>{t("payment")}</p>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -404,22 +404,35 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
                 ["cod", t("payCod"), t("payCodHint"), Banknote],
                 ["bank_transfer", t("payBank"), t("payBankHint"), Landmark],
               ] as const
-            ).map(([value, label, hint, Icon]) => (
-              <label
-                key={value}
-                className={cn(
-                  "flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-3 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                  d.payment === value && "border-primary bg-secondary",
-                )}
-              >
-                <input type="radio" name="payment" value={value} checked={d.payment === value} onChange={() => setD((x) => ({ ...x, payment: value }))} className="sr-only" />
-                <Icon className="size-5 shrink-0 text-primary" aria-hidden />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{label}</span>
-                  <span className="block text-xs text-muted-foreground">{hint}</span>
-                </span>
-              </label>
-            ))}
+            ).map(([value, label, hint, Icon]) => {
+              const on = d.payment === value;
+              return (
+                // liquid glass tiles: clear 3D glass; the picked one is lifted with a brand ring and its icon becomes a
+                // glossy brand-colour bubble
+                <label
+                  key={value}
+                  className={cn(
+                    "glass-button flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl p-3 transition-[scale,box-shadow,background-color] duration-200 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                    on ? "bg-background/90 ring-2 ring-primary" : "hover:bg-background/75",
+                  )}
+                >
+                  <input type="radio" name="payment" value={value} checked={on} onChange={() => setD((x) => ({ ...x, payment: value }))} className="sr-only" />
+                  <span
+                    className={cn(
+                      "grid size-10 shrink-0 place-items-center rounded-full transition-colors duration-200",
+                      on ? "glass-gloss bg-primary text-primary-foreground" : "glass-button text-primary",
+                    )}
+                    aria-hidden
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block text-sm", on ? "font-semibold" : "font-medium")}>{label}</span>
+                    <span className="block text-xs text-muted-foreground">{hint}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
       </div>
@@ -428,7 +441,7 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
       <div className="flex flex-col gap-3 md:hidden">{send}</div>
 
       {/* order summary: first on phones (see what you're ordering before filling the form); sticks beside the form on desktop */}
-      <aside className="order-first flex flex-col gap-4 rounded-2xl border p-4 md:sticky md:top-4 md:order-none">
+      <aside className="glass-panel order-first flex flex-col gap-4 rounded-3xl p-4 md:sticky md:top-4 md:order-none">
         <h2 className="font-semibold">{t("summary")}</h2>
         <ul className="flex flex-col gap-3">
           {items.map((i) => (
@@ -619,7 +632,7 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">
-      <div className="flex flex-col items-center gap-2 rounded-2xl bg-secondary p-6 text-center">
+      <div className="glass-panel flex flex-col items-center gap-2 rounded-3xl p-6 text-center">
         <CheckCircle2 className="size-10 text-primary" aria-hidden />
         <p className="font-semibold">{t("doneText")}</p>
         <p className="text-sm text-muted-foreground">
@@ -627,7 +640,7 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
         </p>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-2xl border p-4">
+      <section className="glass-panel flex flex-col gap-3 rounded-3xl p-4">
         <h2 className="font-semibold">{t("summary")}</h2>
         <ul className="flex flex-col gap-3">
           {r.lines.map((l) => (
@@ -653,7 +666,7 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
         />
       </section>
 
-      <section className="rounded-2xl border p-4">
+      <section className="glass-panel rounded-3xl p-4">
         <h2 className="mb-2 font-semibold">{t("deliverTo")}</h2>
         <dl className="flex flex-col gap-1.5 text-sm">
           {rows

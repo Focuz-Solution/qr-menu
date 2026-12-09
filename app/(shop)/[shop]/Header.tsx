@@ -23,7 +23,7 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
     // scrolling down slides it away (the category row then pins at the top); scrolling up brings it back
     <header
       className={cn(
-        "sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 bg-background/95 px-4 py-2 backdrop-blur motion-safe:transition-transform motion-safe:duration-300",
+        "glass-bar sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-white/60 px-4 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)] motion-safe:transition-transform motion-safe:duration-300",
         hidden && "-translate-y-full",
       )}
     >
@@ -44,11 +44,11 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
         type="button"
         onClick={() => window.dispatchEvent(new Event(TOGGLE_SEARCH))}
         aria-label={t("search")}
-        className="grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-secondary"
+        className="glass-button grid size-11 shrink-0 place-items-center rounded-full text-foreground"
       >
         <Search className="size-6" strokeWidth={1.75} aria-hidden />
       </button>
-      <CartLink className="-ml-2" />
+      <CartLink className="glass-button hover:bg-background/80" />
     </header>
   );
 }
