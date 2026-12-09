@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
@@ -62,7 +63,7 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
   return (
     // data-shop: the cart's storage key (one cart per shop, whichever address it was opened on)
     <html lang={locale} data-shop={slug} className={`${fontVariables} h-full antialiased`} style={brand}>
-      <body className="min-h-full">
+      <body className="shop-backdrop min-h-full">
         <NextIntlClientProvider messages={messages}>
           <ShopPathProvider slug={slug} base={base}>
             <MenuProvider products={products} rules={{ spend, gifts, delivery }}>
@@ -73,6 +74,8 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
           </ShopPathProvider>
         </NextIntlClientProvider>
         <ShakeOnSubmit />
+        {/* the "water" bend of liquid glass surfaces (.glass-liquid) */}
+        <LiquidGlassFilter />
         {/* only a real shop's address as the content group (an unknown address is a 404 page, typed by anyone) */}
         <GoogleAnalytics shop={shopId ? slug : null} />
       </body>

@@ -205,3 +205,165 @@ html:lang(en) {
 @media (prefers-reduced-motion: reduce) {
   .animate-nudge { animation: none; }
 }
+
+/* shop bag icon with items in it: a soft ring keeps spreading out of the count badge ("you have things to check out"),
+   and the badge bounces once whenever the count changes (it is re-mounted with the count as its key) */
+@keyframes cart-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 9px color-mix(in oklab, var(--primary) 0%, transparent); }
+}
+@keyframes cart-bump {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+}
+.animate-cart-badge {
+  animation: cart-bump 0.35s ease-out, cart-pulse 1.8s ease-out 0.35s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-cart-badge { animation: none; }
+}
+
+/* product page: "Add to bag" tapped before picking an option → the option buttons shake twice, after the page has
+   scrolled to them (the delay), to show the step that is missing */
+.animate-attention {
+  animation: shake 0.45s ease-in-out 0.3s 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-attention { animation: none; }
+}
+
+/* ---------- customer shop: "liquid glass" (Apple-style see-through frosted surfaces) ----------
+   Light theme only. Each surface = a see-through white fill + blur + more colour (saturate) of what is behind it,
+   a bright 1px edge and a soft shine on its top edge. The shop page has a soft colour wash behind everything
+   (.shop-backdrop) so the glass has something to show through. Browsers without backdrop-filter, and people who
+   asked for less transparency, get plain solid white instead (see the end of this block). */
+
+/* full-width bars pinned to the top / bottom (shop header, category row, Add to bag bar) */
+@utility glass-bar {
+  /* how much white: 62% by default; a bar can set [--glass-alpha:40%] to be clearer */
+  background-color: color-mix(in oklab, var(--background) var(--glass-alpha, 62%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 22px)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur, 22px)) saturate(180%);
+}
+/* The bright 1px edge + top shine + soft drop shadow are drawn with Tailwind's own shadow variables (not border /
+   a plain box-shadow), so ring-* (selected option, focus ring) and shadow-* classes on the same element add to the
+   glass instead of replacing it. */
+
+/* cards / boxes with text in them: a bit more white so text stays easy to read. No blur on purpose: they only sit
+   over the soft colour wash (already blurry), and blur on many tall boxes makes scrolling stutter on cheap phones */
+@utility glass-panel {
+  background-color: color-mix(in oklab, var(--background) 70%, transparent);
+  --tw-inset-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.95);
+  --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 10px 30px -14px rgb(0 0 0 / 0.14);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+/* small round controls (back, share, zoom, chips, option pills): clear 3D glass — a curved light reflection on the
+   top half (the gradient), a bright rim on top, a soft glow along the bottom edge (light bending through the glass),
+   a layered shadow underneath; pressing sinks it in a little */
+@utility glass-button {
+  background-color: color-mix(in oklab, var(--background) 52%, transparent);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.75) 0%, rgb(255 255 255 / 0.22) 45%, rgb(255 255 255 / 0) 56%, rgb(255 255 255 / 0.2) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  backdrop-filter: blur(16px) saturate(190%);
+  --tw-inset-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    inset 0 1.5px 0 rgb(255 255 255 / 1),
+    inset 0 -1px 0 rgb(0 0 0 / 0.05),
+    inset 0 -8px 12px -8px rgb(255 255 255 / 0.9);
+  --tw-shadow: 0 1px 1px rgb(0 0 0 / 0.06), 0 4px 10px -2px rgb(0 0 0 / 0.14), 0 12px 24px -12px rgb(0 0 0 / 0.22);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  transition: scale 0.15s ease-out, box-shadow 0.15s ease-out, background-color 0.15s ease-out;
+  &:active:not(:disabled) {
+    scale: 0.96;
+    --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  }
+}
+/* solid colour buttons (Add to bag, Place order, the selected chip / tab): the same 3D gloss over the colour */
+@utility glass-gloss {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.38) 0%, rgb(255 255 255 / 0.1) 45%, rgb(255 255 255 / 0) 56%, rgb(0 0 0 / 0.1) 100%);
+  --tw-inset-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    inset 0 -2px 5px rgb(0 0 0 / 0.18);
+  --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 8px 18px -8px rgb(0 0 0 / 0.4);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+  &:active:not(:disabled) {
+    scale: 0.97;
+    --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-button:active, .glass-gloss:active { scale: none; }
+}
+/* liquid glass with "water": what is behind is bent in soft waves + blurred (the #liquid-glass SVG filter,
+   components/LiquidGlassFilter.tsx). Only Chromium can use an SVG filter as a backdrop: Safari (detected by
+   -webkit-named-image) and Firefox (-moz-orient) get a plain frosted blur. Set the fill with a bg-* class. */
+@utility glass-liquid {
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: url(#liquid-glass) saturate(185%) brightness(1.05);
+  --tw-inset-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -10px 18px -12px rgb(255 255 255 / 0.8);
+  --tw-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.4);
+  box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+@supports (background: -webkit-named-image(i)) or (-moz-orient: inline) {
+  .glass-liquid {
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
+  }
+}
+
+/* every shop button made with the shared Button component gets the liquid glass look automatically (new ones too):
+   solid buttons (Send order, Add to bag, Connect Telegram…) the 3D gloss, outline / secondary ones the clear glass.
+   Ghost buttons (small − / ＋ / remove icons inside lists) stay plain so lists don't get busy. Shop only: admin is not
+   inside .shop-backdrop. */
+.shop-backdrop [data-slot="button"][data-variant="default"] {
+  @apply glass-gloss;
+}
+.shop-backdrop [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
+  @apply glass-button;
+  border-color: transparent;
+  &:hover {
+    background-color: color-mix(in oklab, var(--background) 80%, transparent);
+  }
+}
+/* disabled (e.g. Send order before a delivery service is picked): still glass, just paler — not a flat grey pill */
+.shop-backdrop [data-slot="button"]:disabled {
+  opacity: 0.6;
+  filter: saturate(0.6);
+}
+
+/* the soft colour wash behind the whole shop (stays still while scrolling): soft pink + sky (::before) and the
+   shop's own colour (::after, drawn full strength at low opacity: no color-mix(), so older phones get it right too) */
+.shop-backdrop::before,
+.shop-backdrop::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.shop-backdrop::before {
+  background:
+    radial-gradient(50% 45% at 100% 15%, oklch(0.9 0.06 15 / 0.55), transparent 70%),
+    radial-gradient(60% 45% at 30% 100%, oklch(0.92 0.05 230 / 0.5), transparent 70%),
+    var(--background);
+}
+.shop-backdrop::after {
+  background:
+    radial-gradient(55% 40% at 0% 0%, var(--primary), transparent 70%),
+    radial-gradient(40% 30% at 100% 92%, var(--primary), transparent 70%);
+  opacity: 0.12;
+}
+/* no blur support, or "reduce transparency" switched on: solid surfaces, no wash */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-bar, .glass-panel, .glass-button { background-color: var(--background); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-bar, .glass-panel, .glass-button, .glass-liquid {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .shop-backdrop::before { background: var(--background); }
+  .shop-backdrop::after { display: none; }
+}

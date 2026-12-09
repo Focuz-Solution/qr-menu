@@ -61,7 +61,7 @@ export function MapPicker({ value, onChange, goTo }: { value: string; onChange: 
   return (
     <div className="flex flex-col gap-2">
       {value && (
-        <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => onChange("")}>
+        <Button type="button" variant="ghost" size="sm" className="glass-button self-start px-4" onClick={() => onChange("")}>
           <X aria-hidden />
           {t("removePin")}
         </Button>
