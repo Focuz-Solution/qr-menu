@@ -85,7 +85,8 @@ export type OrderEditInput = {
   landmark: string;
   mapUrl: string;
   note: string;
-  payment: "cod" | "bank_transfer";
+  /** a KHQR order keeps "khqr" (the server ignores any change) */
+  payment: "cod" | "bank_transfer" | "khqr";
   /** dollars as typed, "" = 0 */
   deliveryFee: string;
   payDriver: boolean;

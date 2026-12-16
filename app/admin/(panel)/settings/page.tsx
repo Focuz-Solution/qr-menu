@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { appUrl } from "@/lib/app-url";
 import { publicHost } from "@/lib/shops";
+import { payluyReady } from "@/lib/payluy";
 import { DefaultShop } from "./DefaultShop";
 import { QrSection } from "./QrSection";
 import { ShopSettingsForm } from "./ShopSettingsForm";
@@ -42,6 +43,8 @@ export default async function ShopSettingsPage() {
     receiptFormat: row?.receiptFormat ?? "receipt",
     notice: row?.notice ?? "",
     description: row?.description ?? "",
+    khqrEnabled: row?.khqrEnabled ? "1" : "0",
+    payluyMerchant: row?.payluyMerchant ?? "",
   };
 
   // QR code: the shop's public address — the site from the env (APP_BASE_URL / Vercel), else the address the admin is open on
@@ -53,6 +56,7 @@ export default async function ShopSettingsPage() {
       values={values}
       readOnly={!owner}
       slugLocked={orders > 0}
+      payluyReady={payluyReady()}
       host={publicHost()}
       defaultShop={
         me.isOwner && (

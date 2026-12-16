@@ -11,6 +11,7 @@ import { deleteImageIfUnused, imageKey } from "@/lib/r2";
 import { cleanRichInput } from "@/lib/rich-text";
 import { isReceiptFormat } from "@/lib/receipt-format";
 import { isShopSlug } from "@/lib/shops";
+import { payluyReady } from "@/lib/payluy";
 import type { ShopInput } from "./types";
 
 // Shop settings — owner or the shop's admin (spec §4.2 shops, §8.5 /admin/shop). One row per shop.
@@ -128,6 +129,22 @@ export async function saveShopSettings(input: Partial<ShopInput>): Promise<Resul
   if (description !== undefined) {
     data.description = cleanRichInput(description);
     if (data.description.length > 20000) fields.description = "invalid";
+  }
+  // Online payment card: the merchant id (letters, digits, - _ .) and the KHQR switch; turning it on needs both the
+  // merchant id and the server's Payluy keys (PAYLUY_API_KEY + PAYLUY_WEBHOOK_SECRET)
+  const merchant = get("payluyMerchant")?.trim();
+  if (merchant !== undefined) {
+    if (merchant && !/^[A-Za-z0-9._-]{1,100}$/.test(merchant)) fields.payluyMerchant = "invalid";
+    data.payluyMerchant = merchant || null;
+  }
+  const khqr = get("khqrEnabled");
+  if (khqr !== undefined) {
+    data.khqrEnabled = khqr === "1";
+    if (khqr === "1") {
+      const saved = merchant ?? (await prisma.shopSettings.findUnique({ where: { shopId: current.id }, select: { payluyMerchant: true } }))?.payluyMerchant;
+      if (!saved) fields.payluyMerchant = "required";
+      else if (!payluyReady()) fields.khqrEnabled = "payluyNotSetup";
+    }
   }
   if (Object.keys(fields).length) return { ok: false, error: "invalid", fields };
 

@@ -399,8 +399,9 @@ function EditForm({ order: o, products, onDirty, onClose, onSaved }: {
               </Field>
               <div className="flex flex-col gap-1.5">
                 <Label id="oe-payment">{t("paymentMethod")} <Req /></Label>
-                <RadioGroup aria-labelledby="oe-payment" value={form.payment} onValueChange={(v) => set("payment", v as typeof form.payment)} className="flex flex-wrap gap-x-5 gap-y-1">
-                  {(["cod", "bank_transfer"] as const).map((m) => (
+                {/* a KHQR order stays KHQR (its online payment is tied to it): shown, not changeable */}
+                <RadioGroup aria-labelledby="oe-payment" value={form.payment} onValueChange={(v) => set("payment", v as typeof form.payment)} disabled={o.paymentMethod === "khqr"} className="flex flex-wrap gap-x-5 gap-y-1">
+                  {(o.paymentMethod === "khqr" ? (["khqr"] as const) : (["cod", "bank_transfer"] as const)).map((m) => (
                     <label key={m} className="flex min-h-11 items-center gap-2 text-sm">
                       <RadioGroupItem value={m} />
                       {ta(`paymentMethods.${m}`)}

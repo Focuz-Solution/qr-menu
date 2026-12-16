@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, ImagePlus, Link2, Loader2, Lock, Palette, Plus, Printer, Save, Store, Upload, X, type LucideIcon } from "lucide-react";
+import { Check, ExternalLink, ImagePlus, Link2, Loader2, Lock, Palette, Plus, Printer, QrCode, Save, Store, TriangleAlert, Upload, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Img } from "@/components/Img";
 import { isHex, textOn } from "@/lib/brand-colors";
 import { RECEIPT_FORMATS, type ReceiptFormat } from "@/lib/receipt-format";
@@ -338,6 +339,7 @@ export function ShopSettingsForm({
   readOnly,
   slugLocked,
   host,
+  payluyReady,
   qr,
   defaultShop,
 }: {
@@ -345,6 +347,8 @@ export function ShopSettingsForm({
   readOnly: boolean;
   slugLocked: boolean;
   host: string;
+  /** the server has the Payluy keys (env); without them KHQR can't be turned on */
+  payluyReady: boolean;
   qr?: React.ReactNode;
   /** super-admin only: the "Main address" switch, shown under Shop details */
   defaultShop?: React.ReactNode;
@@ -426,6 +430,11 @@ export function ShopSettingsForm({
       {/* how Admin → Orders prints an order (the print button can still pick another format once) */}
       <SectionForm icon={Printer} title={t("sectionPrinting")} hint={t("printingHint")} readOnly={readOnly}>
         {(errors) => <ReceiptPicker value={values.receiptFormat} error={errors.receiptFormat} />}
+      </SectionForm>
+
+      {/* online payment: KHQR at checkout through Payluy (money goes straight to the shop's bank account) */}
+      <SectionForm icon={QrCode} title={t("sectionPayment")} hint={t("paymentHint")} readOnly={readOnly}>
+        {(errors) => <PaymentFields on={values.khqrEnabled === "1"} merchant={values.payluyMerchant} ready={payluyReady} errors={errors} />}
       </SectionForm>
 
       <SectionForm icon={Link2} title={t("sectionLinks")} hint={t("linksHint")} readOnly={readOnly}>
@@ -583,6 +592,52 @@ function Appearance({
       </div>
 
       {children}
+    </>
+  );
+}
+
+/** Online payment card: "Accept KHQR" switch (sent as khqrEnabled "1" / "0") + the shop's Payluy merchant id */
+function PaymentFields({ on: saved, merchant, ready, errors }: { on: boolean; merchant: string; ready: boolean; errors: Record<string, ErrorCode> }) {
+  const t = useTranslations("admin.settings");
+  const te = useTranslations("errors");
+  const [on, setOn] = useState(saved);
+  return (
+    <>
+      <div className="flex flex-col gap-1.5 sm:col-span-2">
+        <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+          <Switch checked={on} onCheckedChange={setOn} aria-describedby="khqr-hint" />
+          {t("khqrEnabled")}
+        </label>
+        <input type="hidden" name="khqrEnabled" value={on ? "1" : "0"} />
+        <p id="khqr-hint" className="text-xs text-muted-foreground">{t("khqrHint")}</p>
+        {errors.khqrEnabled && <p className="text-xs text-destructive">{te(errors.khqrEnabled)}</p>}
+        {/* the server has no Payluy keys yet: the switch can't be turned on */}
+        {!ready && (
+          <p className="flex items-start gap-2 rounded-lg bg-warn px-3 py-2 text-xs text-warn-foreground">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {t("payluyMissing")}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="payluyMerchant">
+          {t("payluyMerchant")} {on ? <Req /> : <Opt />}
+        </Label>
+        <Input
+          id="payluyMerchant"
+          name="payluyMerchant"
+          defaultValue={merchant}
+          maxLength={100}
+          autoComplete="off"
+          spellCheck={false}
+          aria-required={on || undefined}
+          aria-invalid={!!errors.payluyMerchant || undefined}
+          aria-describedby="payluy-merchant-hint"
+          className="h-11 font-mono"
+        />
+        <p id="payluy-merchant-hint" className="text-xs text-muted-foreground">{t("payluyMerchantHint")}</p>
+        {errors.payluyMerchant && <p className="text-xs text-destructive">{te(errors.payluyMerchant)}</p>}
+      </div>
     </>
   );
 }
