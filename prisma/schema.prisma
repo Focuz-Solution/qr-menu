@@ -57,6 +57,10 @@ model ShopSettings {
   layout          String   @default("scroll")
   /// how Admin → Orders prints an order: "receipt" (80 mm receipt printer), "a5" or "a4" (paper invoice)
   receiptFormat   String   @default("receipt") @map("receipt_format")
+  /// online payment: customers may pick "KHQR" at checkout (Payluy; money goes straight to the shop's bank)
+  khqrEnabled     Boolean  @default(false) @map("khqr_enabled")
+  /// the shop's merchant id in Payluy (external_id): which bank account the KHQR payments go to
+  payluyMerchant  String?  @map("payluy_merchant")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -378,6 +382,8 @@ enum OrderStatus {
 enum PaymentMethod {
   cod
   bank_transfer
+  /// paid online at checkout with a KHQR code (Payluy)
+  khqr
 }
 
 enum PaymentStatus {
@@ -423,6 +429,10 @@ model Order {
   ipHash               String?       @map("ip_hash")
   userAgent            String?       @map("user_agent")
   telegramMessageId    BigInt?       @map("telegram_message_id")
+  /// KHQR: the Payluy payment of this order (one per order; the webhook finds the order by it)
+  payluyPaymentId      String?       @unique @map("payluy_payment_id")
+  /// when the payment was received (KHQR webhook)
+  paidAt               DateTime?     @map("paid_at")
   confirmedAt          DateTime?     @map("confirmed_at")
   packedAt             DateTime?     @map("packed_at")
   shippedAt            DateTime?     @map("shipped_at")
@@ -504,4 +514,14 @@ model TelegramSettings {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   @@map("telegram_settings")
+}
+
+/// Payluy webhook events already handled (its retries resend the same event id → handled once)
+model PayluyEvent {
+  id        String   @id
+  type      String
+  orderId   String?  @map("order_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("payluy_events")
 }

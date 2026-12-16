@@ -238,7 +238,8 @@
       "payment": "Payment",
       "paymentMethods": {
         "cod": "Cash on delivery",
-        "bank_transfer": "Bank transfer"
+        "bank_transfer": "Bank transfer",
+        "khqr": "KHQR"
       },
       "paymentStatuses": {
         "unpaid": "Pending",
@@ -691,7 +692,14 @@
       "receipt_a5": "A5 paper",
       "receipt_a5Hint": "Half page, with logo and photos",
       "receipt_a4": "A4 paper",
-      "receipt_a4Hint": "Full page, with logo and photos"
+      "receipt_a4Hint": "Full page, with logo and photos",
+      "sectionPayment": "Online payment",
+      "paymentHint": "Let customers pay by KHQR at checkout. The money goes straight to your bank account through Payluy.",
+      "khqrEnabled": "Accept KHQR payments",
+      "khqrHint": "Customers see “KHQR (pay now)” at checkout, next to cash on delivery and bank transfer. Orders are marked paid automatically once the bank confirms.",
+      "payluyMerchant": "Payluy merchant ID",
+      "payluyMerchantHint": "Your merchant ID from the Payluy dashboard. It decides which bank account the payments go to.",
+      "payluyMissing": "Online payment isn’t set up on the server yet (PAYLUY_API_KEY and PAYLUY_WEBHOOK_SECRET). Ask the app owner."
     },
     "shops": {
       "title": "Your shops",
@@ -1153,7 +1161,16 @@
     "locationOutside": "Your location isn't in Cambodia. Please choose the province.",
     "shipMore": "Add <b>{amount}</b> more for free delivery",
     "shipMoreItems": "Add <b>{count, plural, one {# more item} other {# more items}}</b> for free delivery",
-    "shipDone": "Your order ships free"
+    "shipDone": "Your order ships free",
+    "payKhqr": "KHQR (pay now)",
+    "payKhqrHint": "Scan with ABA, ACLEDA, Wing or any bank app",
+    "payNowTitle": "Pay with KHQR",
+    "payNowHint": "Your order is saved. Scan the code with your banking app to pay now.",
+    "payChecking": "Checking your payment…",
+    "paidTitle": "Payment received",
+    "paidText": "Thank you! The shop has received your payment.",
+    "payExpired": "The code has expired. If you already paid, don’t worry: your payment will still be received. Otherwise, get a new code.",
+    "payRetry": "Get a new code"
   },
   "errors": {
     "duplicateQty": "Two steps start at the same quantity.",
@@ -1217,7 +1234,13 @@
     "orderChanged": "Someone else changed this order. It has been reloaded — please make your changes again.",
     "orderLocked": "This order can't be edited any more: it has been shipped, delivered or cancelled.",
     "noItems": "An order needs at least one item.",
-    "discountTooBig": "The discount can't be more than the subtotal plus delivery."
+    "discountTooBig": "The discount can't be more than the subtotal plus delivery.",
+    "paymentUnavailable": "Online payment isn’t available right now. Please choose another payment method.",
+    "paymentFailed": "Couldn’t open the payment. Please try again.",
+    "paymentPending": "Payment not received yet.",
+    "payAmountTooLow": "This amount is too small to pay online. Please choose another payment method.",
+    "payAmountTooHigh": "This amount is too large to pay online. Please choose another payment method.",
+    "payluyNotSetup": "Online payment isn’t set up on the server yet."
   },
   "form": {
     "optional": "optional"
