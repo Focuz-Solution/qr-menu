@@ -1,7 +1,7 @@
 "use client";
 
 import { useShopPath, useShopSlug } from "@/lib/shop-path";
-import { Banknote, CheckCircle2, Gift, Landmark, Loader2, LocateFixed, Minus, Plus, Send, Tag, Trash2, Truck, X } from "lucide-react";
+import { Banknote, CheckCircle2, Gift, Landmark, Loader2, LocateFixed, Minus, Plus, QrCode, Send, Tag, Trash2, Truck, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,10 +30,13 @@ import { formatPrice, type Lang, pick, thumbUrl, unitPrice, wholesaleSteps } fro
 import { cn } from "@/lib/utils";
 import { BackButton } from "../products/[slug]/BackButton";
 import { connectTelegram, createOrder } from "./actions";
+import type { PayStart } from "@/lib/payluy";
 import { ProvincePicker } from "./ProvincePicker";
 
 // the map (Leaflet) only loads in the browser
 const MapPicker = dynamic(() => import("./MapPicker").then((m) => m.MapPicker), { ssr: false });
+// the KHQR payment box: only downloaded after a KHQR order (shops without online payment never load it)
+const KhqrPay = dynamic(() => import("./KhqrPay").then((m) => m.KhqrPay), { ssr: false });
 import type { CheckoutInput, TelegramUser } from "./types";
 
 type Details = Omit<CheckoutInput, "lines" | "subtotalCents" | "discountCents" | "key" | "shop">;
@@ -51,9 +54,13 @@ type Receipt = {
   deliveryPayDriver: boolean;
   deliveryZoneName: string;
   totalCents: number;
+  /** KHQR: this device's checkout key (finds the order again for "Try again") + the payment box checkout started */
+  payKey: string;
+  pay?: PayStart;
 };
 
-export function Checkout({ zones, minOrderCents, orderingEnabled, telegramBotId }: { zones: Zone[]; minOrderCents: number; orderingEnabled: boolean; telegramBotId: string | null }) {
+/** `khqr` = this shop offers "KHQR" (pay online now) at checkout */
+export function Checkout({ zones, minOrderCents, orderingEnabled, khqr, telegramBotId }: { zones: Zone[]; minOrderCents: number; orderingEnabled: boolean; khqr: boolean; telegramBotId: string | null }) {
   const path = useShopPath();
   const t = useTranslations("checkout");
   const { items } = useCart();
@@ -78,13 +85,13 @@ export function Checkout({ zones, minOrderCents, orderingEnabled, telegramBotId 
       ) : !orderingEnabled ? (
         <p className="glass-panel rounded-3xl p-4 text-sm">{t("closed")}</p>
       ) : (
-        <CheckoutForm zones={zones} minOrderCents={minOrderCents} telegramBotId={telegramBotId} onDone={setReceipt} />
+        <CheckoutForm zones={zones} minOrderCents={minOrderCents} khqr={khqr} telegramBotId={telegramBotId} onDone={setReceipt} />
       )}
     </div>
   );
 }
 
-function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: Zone[]; minOrderCents: number; telegramBotId: string | null; onDone: (r: Receipt) => void }) {
+function CheckoutForm({ zones, minOrderCents, khqr, telegramBotId, onDone }: { zones: Zone[]; minOrderCents: number; khqr: boolean; telegramBotId: string | null; onDone: (r: Receipt) => void }) {
   const path = useShopPath();
   const shopSlug = useShopSlug(); // the order goes to this shop (also when opened at the main address)
   const t = useTranslations("checkout");
@@ -239,6 +246,8 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
         deliveryFeeCents: r.data!.deliveryFeeCents,
         deliveryPayDriver: r.data!.deliveryPayDriver,
         totalCents: r.data!.totalCents,
+        payKey: key.current,
+        pay: r.data!.pay,
       });
       clearCart();
     });
@@ -403,6 +412,8 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
               [
                 ["cod", t("payCod"), t("payCodHint"), Banknote],
                 ["bank_transfer", t("payBank"), t("payBankHint"), Landmark],
+                // pay online now by KHQR: only when the shop turned it on
+                ...(khqr ? [["khqr", t("payKhqr"), t("payKhqrHint"), QrCode] as const] : []),
               ] as const
             ).map(([value, label, hint, Icon]) => {
               const on = d.payment === value;
@@ -434,6 +445,8 @@ function CheckoutForm({ zones, minOrderCents, telegramBotId, onDone }: { zones: 
               );
             })}
           </div>
+          {/* KHQR picked but the shop turned it off meanwhile */}
+          {err("payment")}
         </fieldset>
       </div>
 
@@ -627,7 +640,7 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
     [t("landmark"), r.details.landmark],
     [t("mapUrl"), r.details.mapUrl],
     [t("note"), r.details.note],
-    [t("payment"), t(r.details.payment === "cod" ? "payCod" : "payBank")],
+    [t("payment"), t(r.details.payment === "cod" ? "payCod" : r.details.payment === "khqr" ? "payKhqr" : "payBank")],
   ];
 
   return (
@@ -639,6 +652,9 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
           {t("orderNo")} <span className="font-mono font-semibold text-foreground">{r.orderNo}</span>
         </p>
       </div>
+
+      {/* KHQR: pay now, right here (the order is already saved; the shop sees it as paid once the bank confirms) */}
+      {r.details.payment === "khqr" && <KhqrPay payKey={r.payKey} start={r.pay} />}
 
       <section className="glass-panel flex flex-col gap-3 rounded-3xl p-4">
         <h2 className="font-semibold">{t("summary")}</h2>

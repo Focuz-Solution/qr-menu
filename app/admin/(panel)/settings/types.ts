@@ -25,4 +25,8 @@ export type ShopInput = {
   notice: string;
   /** link preview text when the shop link is shared, "" = the default sentence */
   description: string;
+  /** online payment by KHQR at checkout: "1" on, "0" off */
+  khqrEnabled: string;
+  /** the shop's Payluy merchant id (external_id), "" = not set */
+  payluyMerchant: string;
 };

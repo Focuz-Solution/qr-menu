@@ -66,7 +66,7 @@ async function build(o: NonNullable<Awaited<ReturnType<typeof load>>>, chatId: b
       // a discount given in Admin → Edit order
       ...(o.discountCents > 0 ? [`${e(ta("orders.discount"))} · −${money(o.discountCents)}`] : []),
       `<b>${e(t("total"))} · ${money(o.totalCents)}</b>`,
-      `${e(t(o.paymentMethod === "cod" ? "payCod" : "payBank"))} · ${e(ta(`orders.paymentStatuses.${o.paymentStatus}`))}`,
+      `${e(t(o.paymentMethod === "cod" ? "payCod" : o.paymentMethod === "khqr" ? "payKhqr" : "payBank"))} · ${e(ta(`orders.paymentStatuses.${o.paymentStatus}`))}`,
       "__________________________",
     ]
       .filter((line) => line !== null) // optional details left out
