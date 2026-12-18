@@ -164,7 +164,10 @@ model Category {
   shopId     String         @map("shop_id") @db.Uuid
   shop       Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
   slug       String
+  /// Khmer name (may be empty when the English one is set; at least one of the two)
   name       String
+  /// English name (may be empty); the shop shows the other language's name when one is empty
+  nameEn     String         @default("") @map("name_en")
   sortOrder  Int            @default(0) @map("sort_order")
   isVisible  Boolean        @default(true) @map("is_visible")
   items      Item[]
