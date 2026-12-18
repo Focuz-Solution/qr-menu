@@ -37,9 +37,11 @@ const compare: Record<SortKey, (a: AdminItem, b: AdminItem) => number> = {
 };
 
 /** products of the selected category as a table (AGENTS.md → Admin UI patterns): sort, pages, quick switches */
-export function ProductTable({ items, pending, onEdit, onFlag, onDelete, onReorder }: {
+export function ProductTable({ items, pending, categoryName, onEdit, onFlag, onDelete, onReorder }: {
   items: AdminItem[];
   pending: boolean;
+  /** a category's name by id ("Also in …" under a product shown in more categories) */
+  categoryName: (id: string) => string;
   onReorder: (ids: string[]) => void;
   onEdit: (item: AdminItem) => void;
   onFlag: (id: string, patch: { isAvailable?: boolean; isVisible?: boolean }) => void;
@@ -164,6 +166,10 @@ export function ProductTable({ items, pending, onEdit, onFlag, onDelete, onReord
                   <div className="min-w-0">
                     <p className="truncate font-medium">{item.name}</p>
                     {item.brand && <p className="truncate text-xs text-muted-foreground">{item.brand}</p>}
+                    {/* also shows under these categories in the shop */}
+                    {item.extraCategoryIds.length > 0 && (
+                      <p className="truncate text-xs text-primary">{t("alsoIn", { names: item.extraCategoryIds.map(categoryName).filter(Boolean).join(", ") })}</p>
+                    )}
                   </div>
                 </div>
               </TableCell>

@@ -6,7 +6,10 @@ export type AdminCategory = { id: string; slug: string; name: string; isVisible:
 export type AdminItem = {
   id: string;
   slug: string;
+  /** main category (where it is listed here and its place in the order) */
   categoryId: string;
+  /** more categories it also shows under in the shop (after their own products) */
+  extraCategoryIds: string[];
   name: string;
   brand: string | null;
   description: string;
@@ -45,6 +48,8 @@ export type ItemInput = {
   name: string;
   brand: string;
   categoryId: string;
+  /** more categories it also shows under (ids; the main one is left out on save) */
+  extraCategoryIds: string[];
   price: string;
   /** discount as typed: "10" (% off) or "1.50" ($ off), "" = no discount */
   discount: string;

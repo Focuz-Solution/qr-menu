@@ -18,6 +18,7 @@ import type { ErrorCode, Result } from "@/lib/result";
 import { formatPrice } from "@/lib/shop";
 import { shopSettings } from "@/lib/shop-settings";
 import { postOrderToGroup } from "@/lib/order-telegram";
+import { payluyReady, startPayment, type PayStart } from "@/lib/payluy";
 import { escapeHtml, signTelegramPass, telegram, verifyTelegramIdToken, verifyTelegramLogin, type TelegramPass } from "@/lib/telegram";
 import type { CheckoutInput } from "./types";
 
@@ -27,7 +28,20 @@ const RATE = { orders: 5, minutes: 10 }; // ponytail: per-device limit from the 
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-type Placed = { orderNo: string; totalCents: number; deliveryFeeCents: number; deliveryPayDriver: boolean; deliveryZoneName: string };
+type Placed = {
+  orderNo: string;
+  totalCents: number;
+  deliveryFeeCents: number;
+  deliveryPayDriver: boolean;
+  deliveryZoneName: string;
+  /** KHQR orders: the payment box to show (or why it couldn't start: the receipt offers "try again") */
+  pay?: PayStart;
+};
+const placedSelect = { id: true, orderNo: true, totalCents: true, deliveryFeeCents: true, deliveryPayDriver: true, deliveryZoneName: true, paymentMethod: true } as const;
+/** an order already saved → what the browser gets back (KHQR: its payment box, made once per order) */
+async function placed({ id, paymentMethod, ...o }: { id: string; paymentMethod: string; orderNo: string; totalCents: number; deliveryFeeCents: number; deliveryPayDriver: boolean; deliveryZoneName: string }): Promise<Result<Placed>> {
+  return { ok: true, data: { ...o, ...(paymentMethod === "khqr" && { pay: await startPayment(id) }) } };
+}
 
 export async function createOrder(input: CheckoutInput): Promise<Result<Placed>> {
   // ---- the form ----
@@ -40,7 +54,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   const landmark = text(input.landmark, 200);
   const mapUrl = text(input.mapUrl, 500);
   const note = text(input.note, 500);
-  const payment = input.payment === "bank_transfer" ? "bank_transfer" : "cod";
+  const payment = input.payment === "bank_transfer" ? "bank_transfer" : input.payment === "khqr" ? "khqr" : "cod";
   const key = text(input.key, 64);
   // "Connect Telegram" (optional): only Telegram's signed data counts; anything else → the order just isn't linked
   const tg = verifyTelegramLogin(input.telegram);
@@ -64,8 +78,8 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
 
   // ---- double tap: the same key → the order already made ----
   if (key) {
-    const same = await prisma.order.findFirst({ where: { idempotencyKey: key, shopId }, select: { orderNo: true, totalCents: true, deliveryFeeCents: true, deliveryPayDriver: true, deliveryZoneName: true } });
-    if (same) return { ok: true, data: same };
+    const same = await prisma.order.findFirst({ where: { idempotencyKey: key, shopId }, select: placedSelect });
+    if (same) return placed(same);
   }
 
   // ---- shop rules: settings, this device's recent orders, the products and the delivery zones in one round trip (all of this shop) ----
@@ -74,7 +88,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   const ipHash = createHash("sha256").update(`order:${ip}`).digest("hex");
   const slugs = [...new Set(lines.map((l) => String(l.slug).slice(0, 100)))];
   const [settings, recent, items, zones, { sales, deals, combos, gifts: giftRules, giftTargets, delivery, spend }] = await Promise.all([
-    prisma.shopSettings.findUnique({ where: { shopId }, select: { orderingEnabled: true, minOrderCents: true, orderPrefix: true } }),
+    prisma.shopSettings.findUnique({ where: { shopId }, select: { orderingEnabled: true, minOrderCents: true, orderPrefix: true, khqrEnabled: true, payluyMerchant: true } }),
     prisma.order.count({ where: { shopId, ipHash, createdAt: { gte: new Date(Date.now() - RATE.minutes * 60_000) } } }),
     // products: shown, not deleted, in a shown category, in stock — at today's price
     prisma.item.findMany({
@@ -86,6 +100,10 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   ]);
   if (settings && !settings.orderingEnabled) return { ok: false, error: "orderingClosed" };
   if (recent >= RATE.orders) return { ok: false, error: "tooManyOrders" };
+  // KHQR only when this shop turned it on (Admin → Settings → Online payment) and the server has the Payluy keys
+  if (payment === "khqr" && !(settings?.khqrEnabled && settings.payluyMerchant && payluyReady())) {
+    return { ok: false, error: "invalid", fields: { payment: "paymentUnavailable" } };
+  }
 
   const bySlug = new Map(items.map((i) => [i.slug, i]));
   if (lines.some((l) => !bySlug.get(String(l.slug))?.isAvailable)) return { ok: false, error: "unavailable" };
@@ -155,7 +173,7 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   // ---- save: order number from the day's counter, in one transaction ----
   const now = new Date();
   const day = cambodiaDay(now);
-  let order: { id: string; orderNo: string };
+  let order: { id: string; orderNo: string; paymentMethod: string };
   try {
     order = await prisma.$transaction(async (tx) => {
       const { value } = await tx.orderCounter.upsert({ where: { shopId_day: { shopId, day } }, create: { shopId, day, value: 1 }, update: { value: { increment: 1 } } });
@@ -187,14 +205,14 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
           items: { create: orderLines },
           events: { create: { type: "created" } },
         },
-        select: { id: true, orderNo: true },
+        select: { id: true, orderNo: true, paymentMethod: true },
       });
     });
   } catch (cause) {
     // two taps at the same moment with the same key: the other one saved it → return that order
     if (key && cause instanceof Prisma.PrismaClientKnownRequestError && cause.code === "P2002") {
-      const same = await prisma.order.findFirst({ where: { idempotencyKey: key, shopId }, select: { orderNo: true, totalCents: true, deliveryFeeCents: true, deliveryPayDriver: true, deliveryZoneName: true } });
-      if (same) return { ok: true, data: same };
+      const same = await prisma.order.findFirst({ where: { idempotencyKey: key, shopId }, select: placedSelect });
+      if (same) return placed(same);
     }
     throw cause;
   }
@@ -204,7 +222,24 @@ export async function createOrder(input: CheckoutInput): Promise<Result<Placed>>
   after(() => postOrderToGroup(saved.id));
   // one thank-you receipt per order (its own order number), to the customer's Telegram when they connected it
   if (tg) after(() => receiptToCustomer(shopId, tg.chatId, { orderNo: saved.orderNo, payment, lines: orderLines, subtotalCents, discountCents, deliveryFeeCents, deliveryPayDriver, totalCents }));
-  return { ok: true, data: { orderNo: order.orderNo, totalCents, deliveryFeeCents, deliveryPayDriver, deliveryZoneName: zone.name } };
+  // KHQR: the payment is made now (the customer pays on the receipt); the order is saved either way
+  return placed({ id: order.id, paymentMethod: order.paymentMethod, orderNo: order.orderNo, totalCents, deliveryFeeCents, deliveryPayDriver, deliveryZoneName: zone.name });
+}
+
+/**
+ * KHQR on the receipt: "Try again" / a new code after the old one expired, and "is it paid yet?". Public, so the
+ * order is found by this device's own checkout key (a random id only the device that placed the order knows) —
+ * never by order number. Only reads the order and asks Payluy; marking it paid is the webhook's job.
+ */
+export async function payOrder(shop: string, key: string, check = false): Promise<Result<PayStart>> {
+  const shopId = typeof shop === "string" ? await shopBySlug(shop) : null;
+  const k = text(key, 64);
+  if (!shopId || !k) return { ok: false, error: "notFound" };
+  const order = await prisma.order.findFirst({ where: { shopId, idempotencyKey: k, paymentMethod: "khqr" }, select: { id: true, paymentStatus: true } });
+  if (!order) return { ok: false, error: "notFound" };
+  // "is it paid yet?" from our own database (filled by the webhook), without asking Payluy
+  if (check) return { ok: true, data: order.paymentStatus === "unpaid" ? { paid: false, error: "paymentPending" } : { paid: true } };
+  return { ok: true, data: await startPayment(order.id) };
 }
 
 /**
@@ -229,7 +264,7 @@ export async function connectTelegram(shop: string, idToken: string): Promise<Re
 async function receiptToCustomer(
   shopId: string,
   chatId: bigint,
-  o: { orderNo: string; payment: "cod" | "bank_transfer"; lines: { name: string; variant: string | null; quantity: number; lineTotalCents: number }[]; subtotalCents: number; discountCents: number; deliveryFeeCents: number; deliveryPayDriver: boolean; totalCents: number },
+  o: { orderNo: string; payment: "cod" | "bank_transfer" | "khqr"; lines: { name: string; variant: string | null; quantity: number; lineTotalCents: number }[]; subtotalCents: number; discountCents: number; deliveryFeeCents: number; deliveryPayDriver: boolean; totalCents: number },
 ) {
   const { language, name } = await shopSettings(shopId);
   const t = await getTranslations({ locale: language, namespace: "checkout" });
@@ -250,7 +285,7 @@ async function receiptToCustomer(
     o.discountCents ? `${e(t("discount"))} · −${money(o.discountCents)}` : null,
     `${e(t("delivery"))} · ${o.deliveryPayDriver ? e(t("payDriverShort")) : o.deliveryFeeCents ? money(o.deliveryFeeCents) : e(t("free"))}`,
     `<b>${e(t("total"))} · ${money(o.totalCents)}</b>`,
-    `💳 ${e(t(o.payment === "cod" ? "payCod" : "payBank"))}`,
+    `💳 ${e(t(o.payment === "cod" ? "payCod" : o.payment === "khqr" ? "payKhqr" : "payBank"))}`,
     DIVIDER,
     e(t("tgReceiptFooter")),
   ]

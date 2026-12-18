@@ -6,6 +6,7 @@ import { deliveryZones } from "@/lib/delivery";
 import type { Zone } from "@/lib/orders";
 import { shopSettings } from "@/lib/shop-settings";
 import { shopBySlug } from "@/lib/shops";
+import { payluyReady } from "@/lib/payluy";
 import { botId } from "@/lib/telegram";
 import { Checkout } from "./checkout/Checkout";
 
@@ -19,18 +20,20 @@ export async function checkoutMetadata(shop: string): Promise<Metadata> {
 }
 
 /** delivery zones + ordering rules for the page (the server checks them again when the order is sent) */
-async function rules(shopId: string): Promise<{ zones: Zone[]; minOrderCents: number; orderingEnabled: boolean }> {
+async function rules(shopId: string): Promise<{ zones: Zone[]; minOrderCents: number; orderingEnabled: boolean; khqr: boolean }> {
   try {
     const [zones, s] = await Promise.all([
       deliveryZones(shopId, { activeOnly: true }),
-      prisma.shopSettings.findUnique({ where: { shopId }, select: { minOrderCents: true, orderingEnabled: true } }),
+      prisma.shopSettings.findUnique({ where: { shopId }, select: { minOrderCents: true, orderingEnabled: true, khqrEnabled: true, payluyMerchant: true } }),
     ]);
     // only what checkout needs: provinces + carriers
-    return { zones: zones.map(({ id, provinceCodes, carriers }) => ({ id, provinceCodes, carriers })), minOrderCents: s?.minOrderCents ?? 0, orderingEnabled: s?.orderingEnabled ?? true };
+    return { zones: zones.map(({ id, provinceCodes, carriers }) => ({ id, provinceCodes, carriers })), minOrderCents: s?.minOrderCents ?? 0, orderingEnabled: s?.orderingEnabled ?? true,
+      // "KHQR" payment choice: the shop turned it on (with its Payluy merchant) and the server has the Payluy keys
+      khqr: !!(s?.khqrEnabled && s.payluyMerchant && payluyReady()) };
   } catch (cause) {
     // no database at build → server decides on send; with one, throw so Next keeps the last good page (not "no delivery")
     if (process.env.DATABASE_URL) throw cause;
-    return { zones: [], minOrderCents: 0, orderingEnabled: true };
+    return { zones: [], minOrderCents: 0, orderingEnabled: true, khqr: false };
   }
 }
 

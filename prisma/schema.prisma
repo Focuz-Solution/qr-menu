@@ -57,6 +57,10 @@ model ShopSettings {
   layout          String   @default("scroll")
   /// how Admin → Orders prints an order: "receipt" (80 mm receipt printer), "a5" or "a4" (paper invoice)
   receiptFormat   String   @default("receipt") @map("receipt_format")
+  /// online payment: customers may pick "KHQR" at checkout (Payluy; money goes straight to the shop's bank)
+  khqrEnabled     Boolean  @default(false) @map("khqr_enabled")
+  /// the shop's merchant id in Payluy (external_id): which bank account the KHQR payments go to
+  payluyMerchant  String?  @map("payluy_merchant")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -156,16 +160,18 @@ model Session {
 }
 
 model Category {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  shopId    String   @map("shop_id") @db.Uuid
-  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  slug      String
-  name      String
-  sortOrder Int      @default(0) @map("sort_order")
-  isVisible Boolean  @default(true) @map("is_visible")
-  items     Item[]
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id         String         @id @default(uuid(7)) @db.Uuid
+  shopId     String         @map("shop_id") @db.Uuid
+  shop       Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  slug       String
+  name       String
+  sortOrder  Int            @default(0) @map("sort_order")
+  isVisible  Boolean        @default(true) @map("is_visible")
+  items      Item[]
+  /// products from other categories that also show in this one (after its own products)
+  extraItems ItemCategory[]
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
 
   @@unique([shopId, slug])
   @@index([shopId, sortOrder])
@@ -179,32 +185,35 @@ enum Badge {
 }
 
 model Item {
-  id             String          @id @default(uuid(7)) @db.Uuid
-  shopId         String          @map("shop_id") @db.Uuid
-  shop           Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  slug           String
-  categoryId     String          @map("category_id") @db.Uuid
-  category       Category        @relation(fields: [categoryId], references: [id])
-  name           String
-  brand          String?
-  description    String          @default("")
-  priceCents     Int             @map("price_cents")
-  compareAtCents Int?            @map("compare_at_cents")
-  badge          Badge?
-  isAvailable    Boolean         @default(true) @map("is_available")
-  isVisible      Boolean         @default(true) @map("is_visible")
-  sortOrder      Int             @default(0) @map("sort_order")
-  variants       Json            @default("[]")
+  id              String          @id @default(uuid(7)) @db.Uuid
+  shopId          String          @map("shop_id") @db.Uuid
+  shop            Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  slug            String
+  /// the main category: where the product is managed in Admin → Menu and its place in the order
+  categoryId      String          @map("category_id") @db.Uuid
+  category        Category        @relation(fields: [categoryId], references: [id])
+  /// more categories the product also shows under in the shop (never the main one)
+  extraCategories ItemCategory[]
+  name            String
+  brand           String?
+  description     String          @default("")
+  priceCents      Int             @map("price_cents")
+  compareAtCents  Int?            @map("compare_at_cents")
+  badge           Badge?
+  isAvailable     Boolean         @default(true) @map("is_available")
+  isVisible       Boolean         @default(true) @map("is_visible")
+  sortOrder       Int             @default(0) @map("sort_order")
+  variants        Json            @default("[]")
   /// YouTube video id (11 characters) shown on the product page; null = no video
-  youtubeId      String?         @map("youtube_id")
-  images         ItemImage[]
-  sizes          ItemSize[]
-  wholesale      WholesalePrice?
-  gift           Gift?
-  orderItems     OrderItem[]
-  deletedAt      DateTime?       @map("deleted_at")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
+  youtubeId       String?         @map("youtube_id")
+  images          ItemImage[]
+  sizes           ItemSize[]
+  wholesale       WholesalePrice?
+  gift            Gift?
+  orderItems      OrderItem[]
+  deletedAt       DateTime?       @map("deleted_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
 
   @@unique([shopId, slug])
   @@index([categoryId, sortOrder])
@@ -378,6 +387,8 @@ enum OrderStatus {
 enum PaymentMethod {
   cod
   bank_transfer
+  /// paid online at checkout with a KHQR code (Payluy)
+  khqr
 }
 
 enum PaymentStatus {
@@ -423,6 +434,10 @@ model Order {
   ipHash               String?       @map("ip_hash")
   userAgent            String?       @map("user_agent")
   telegramMessageId    BigInt?       @map("telegram_message_id")
+  /// KHQR: the Payluy payment of this order (one per order; the webhook finds the order by it)
+  payluyPaymentId      String?       @unique @map("payluy_payment_id")
+  /// when the payment was received (KHQR webhook)
+  paidAt               DateTime?     @map("paid_at")
   confirmedAt          DateTime?     @map("confirmed_at")
   packedAt             DateTime?     @map("packed_at")
   shippedAt            DateTime?     @map("shipped_at")
@@ -504,4 +519,26 @@ model TelegramSettings {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   @@map("telegram_settings")
+}
+
+/// Payluy webhook events already handled (its retries resend the same event id → handled once)
+model PayluyEvent {
+  id        String   @id
+  type      String
+  orderId   String?  @map("order_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("payluy_events")
+}
+
+/// a product also shown in another category (besides its main one, Item.categoryId)
+model ItemCategory {
+  itemId     String   @map("item_id") @db.Uuid
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  categoryId String   @map("category_id") @db.Uuid
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, categoryId])
+  @@index([categoryId])
+  @@map("item_categories")
 }
