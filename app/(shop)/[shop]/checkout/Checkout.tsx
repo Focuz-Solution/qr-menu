@@ -30,12 +30,13 @@ import { formatPrice, type Lang, pick, thumbUrl, unitPrice, wholesaleSteps } fro
 import { cn } from "@/lib/utils";
 import { BackButton } from "../products/[slug]/BackButton";
 import { connectTelegram, createOrder } from "./actions";
-import { KhqrPay } from "./KhqrPay";
 import type { PayStart } from "@/lib/payluy";
 import { ProvincePicker } from "./ProvincePicker";
 
 // the map (Leaflet) only loads in the browser
 const MapPicker = dynamic(() => import("./MapPicker").then((m) => m.MapPicker), { ssr: false });
+// the KHQR payment box: only downloaded after a KHQR order (shops without online payment never load it)
+const KhqrPay = dynamic(() => import("./KhqrPay").then((m) => m.KhqrPay), { ssr: false });
 import type { CheckoutInput, TelegramUser } from "./types";
 
 type Details = Omit<CheckoutInput, "lines" | "subtotalCents" | "discountCents" | "key" | "shop">;

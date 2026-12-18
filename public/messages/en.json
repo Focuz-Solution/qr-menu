@@ -466,7 +466,11 @@
       "addSize": "Add “{name}”",
       "sizeName": "Size",
       "youtube": "YouTube video",
-      "youtubePlaceholder": "Paste a YouTube link"
+      "youtubePlaceholder": "Paste a YouTube link",
+      "alsoShowIn": "Also show in",
+      "categorySearch": "Search categories",
+      "noCategoryMatch": "No categories found",
+      "alsoIn": "Also in: {names}"
     },
     "roles": {
       "owner": "Owner",

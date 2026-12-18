@@ -36,7 +36,17 @@ export const getMenu = cache(async (shopId: string | null): Promise<{ categories
         },
       },
     });
-    const running = await runningRules(shopId);
+    // products also shown in another (shown) category: item id → those categories' slugs, in the shop's order
+    const [running, extras] = await Promise.all([
+      runningRules(shopId),
+      prisma.itemCategory.findMany({
+        where: { category: { shopId, isVisible: true } },
+        orderBy: { category: { sortOrder: "asc" } },
+        select: { itemId: true, category: { select: { slug: true } } },
+      }),
+    ]);
+    const also = new Map<string, string[]>();
+    for (const x of extras) also.set(x.itemId, [...(also.get(x.itemId) ?? []), x.category.slug]);
     const products = rows.flatMap((c) =>
       c.items.map((i): Product => {
         // one name/description for both languages (admin types Khmer or English): kept once, as km —
@@ -64,6 +74,7 @@ export const getMenu = cache(async (shopId: string | null): Promise<{ categories
           name: one(i.name),
           brand: i.brand ?? undefined,
           category: c.slug,
+          ...withList("also", also.get(i.id) ?? []),
           ...own,
           // in a Buy X deal: its own Discount price (Menu) isn't shown as a discount, it would look like the deal's;
           // a Sale price rule on it still is. Only what is shown: the price stays the same
