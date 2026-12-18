@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
-import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
+import { ShopIntl } from "@/components/ShopIntl";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { MenuProvider } from "@/components/MenuProvider";
 import { getMenuList } from "@/lib/menu";
@@ -54,8 +54,11 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
   const { products } = await getMenuList(shopId);
   const { spend, gifts, delivery } = await runningRules(shopId);
   await expireWithRules(shopId);
-  // customers' browsers get the shop texts only, not the admin panel's (a third of the file)
-  const messages = Object.fromEntries(Object.entries(await getMessages()).filter(([namespace]) => namespace !== "admin"));
+  // both languages: the customer can switch in the header (in the browser, the page stays pre-built).
+  // Customers' browsers get the shop texts only, not the admin panel's (a third of each file).
+  const shopTexts = async (lang: "km" | "en") =>
+    Object.fromEntries(Object.entries(await getMessages({ locale: lang })).filter(([namespace]) => namespace !== "admin"));
+  const [km, en] = await Promise.all([shopTexts("km"), shopTexts("en")]);
   // brand colour from Settings → Appearance replaces the theme's main colour (buttons, chips, prices, focus ring)
   // and tints the soft surfaces; no colour saved → the default black theme from globals.css
   const brand = brandStyles(brandColor, brandText);
@@ -64,7 +67,7 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
     // data-shop: the cart's storage key (one cart per shop, whichever address it was opened on)
     <html lang={locale} data-shop={slug} className={`${fontVariables} h-full antialiased`} style={brand}>
       <body className="shop-backdrop min-h-full">
-        <NextIntlClientProvider messages={messages}>
+        <ShopIntl shop={slug} initial={locale} messages={{ km, en }} timeZone="Asia/Phnom_Penh">
           <ShopPathProvider slug={slug} base={base}>
             <MenuProvider products={products} rules={{ spend, gifts, delivery }}>
               <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4">
@@ -72,7 +75,7 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
               </div>
             </MenuProvider>
           </ShopPathProvider>
-        </NextIntlClientProvider>
+        </ShopIntl>
         <ShakeOnSubmit />
         {/* the "water" bend of liquid glass surfaces (.glass-liquid) */}
         <LiquidGlassFilter />

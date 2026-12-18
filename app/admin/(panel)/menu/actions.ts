@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth";
 import { revalidateShop } from "@/lib/revalidate-shop";
 import { prisma } from "@/lib/db";
@@ -46,23 +46,29 @@ async function uniqueSlug(name: string, fallback: string, taken: (slug: string) 
 export async function createCategory(): Promise<Result<{ id: string }>> {
   const { shop } = await requireUser("menu.edit");
   const name = (await getTranslations("admin.menu"))("newCategoryName");
+  // "New category" in the admin's language goes in that language's name
+  const en = (await getLocale()) === "en";
   const slug = await uniqueSlug(name, "cat", (s) => prisma.category.findUnique({ where: { shopId_slug: { shopId: shop.id, slug: s } } }));
   const last = await prisma.category.aggregate({ where: { shopId: shop.id }, _max: { sortOrder: true } });
   const { id } = await prisma.category.create({
-    data: { shopId: shop.id, slug, name, isVisible: false, sortOrder: (last._max.sortOrder ?? -1) + 1 },
+    data: { shopId: shop.id, slug, name: en ? "" : name, nameEn: en ? name : "", isVisible: false, sortOrder: (last._max.sortOrder ?? -1) + 1 },
   });
   await changed();
   return { ok: true, data: { id } };
 }
 
-export async function updateCategory(id: string, patch: { name?: string; isVisible?: boolean }): Promise<Result> {
+/** rename (Khmer + English name, sent together: either may be empty, not both) and/or show or hide */
+export async function updateCategory(id: string, patch: { name?: string; nameEn?: string; isVisible?: boolean }): Promise<Result> {
   const { shop } = await requireUser("menu.edit");
-  const name = patch.name?.trim();
-  if (name !== undefined && (!name || name.length > 80)) return { ok: false, error: "invalid", fields: { name: "required" } };
+  const renaming = patch.name !== undefined || patch.nameEn !== undefined;
+  const name = renaming ? String(patch.name ?? "").trim() : undefined;
+  const nameEn = renaming ? String(patch.nameEn ?? "").trim() : undefined;
+  if (renaming && (!(name || nameEn) || name!.length > 80 || nameEn!.length > 80)) return { ok: false, error: "invalid", fields: { name: "required" } };
+  const isVisible = patch.isVisible === undefined ? undefined : patch.isVisible === true;
 
   const { count } = await prisma.category.updateMany({
     where: { id, shopId: shop.id },
-    data: { name, isVisible: patch.isVisible },
+    data: { name, nameEn, isVisible },
   });
   if (!count) return { ok: false, error: "notFound" };
   await changed();

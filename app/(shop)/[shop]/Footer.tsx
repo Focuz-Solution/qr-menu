@@ -1,3 +1,5 @@
+"use client";
+
 import { MapPin, Navigation, Phone } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "next-intl";

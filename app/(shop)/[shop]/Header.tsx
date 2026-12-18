@@ -1,10 +1,10 @@
 "use client";
 
 import { useShopPath } from "@/lib/shop-path";
-import { Search } from "lucide-react";
+import { Languages, Search } from "lucide-react";
 import { ShopLogo } from "@/components/ShopLogo";
 import { useTranslations } from "next-intl";
-import { CartLink } from "@/components/CartLink";
+import { useShopLang } from "@/components/ShopIntl";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -18,6 +18,7 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
   const home = useShopPath();
   const t = useTranslations("home");
   const hidden = useHideOnScrollDown();
+  const { toggle } = useShopLang();
 
   return (
     // scrolling down slides it away (the category row then pins at the top); scrolling up brings it back
@@ -48,7 +49,16 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
       >
         <Search className="size-6" strokeWidth={1.75} aria-hidden />
       </button>
-      <CartLink className="glass-button hover:bg-background/80" />
+      {/* Khmer ⇄ English, in the browser; the cart floats at the bottom right instead (FloatingCart) */}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={t("switchLanguage")}
+        title={t("switchLanguage")}
+        className="glass-button grid size-11 shrink-0 place-items-center rounded-full text-foreground"
+      >
+        <Languages className="size-6" strokeWidth={1.75} aria-hidden />
+      </button>
     </header>
   );
 }

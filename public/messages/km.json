@@ -15,7 +15,9 @@
     "cart": "កន្ត្រក",
     "filterSize": "មើលតាមជម្រើស",
     "clearSize": "សម្អាត",
-    "filterSizeButton": "ជម្រើស"
+    "filterSizeButton": "ជម្រើស",
+    "switchLanguage": "ប្តូរទៅភាសាអង់គ្លេស",
+    "cartCount": "កន្ត្រក ({count} មុខ)"
   },
   "product": {
     "moreToGet": "ទិញថែម {more} ទៀត បាន{get, plural, =1 {ផលិតផលមួយ} other {ផលិតផល #}}ឥតគិតថ្លៃ",
@@ -470,7 +472,10 @@
       "alsoShowIn": "បង្ហាញក្នុងប្រភេទផ្សេងទៀតដែរ",
       "categorySearch": "ស្វែងរកប្រភេទ",
       "noCategoryMatch": "រកមិនឃើញប្រភេទ",
-      "alsoIn": "មានក្នុង៖ {names}"
+      "alsoIn": "មានក្នុង៖ {names}",
+      "categoryNameKm": "ឈ្មោះជាភាសាខ្មែរ",
+      "categoryNameEn": "ឈ្មោះជាភាសាអង់គ្លេស",
+      "categoryNameHint": "បំពេញយ៉ាងហោចណាស់មួយ។ ភាសាដែលទទេ នឹងបង្ហាញឈ្មោះភាសាមួយទៀត។"
     },
     "roles": {
       "owner": "ម្ចាស់ហាង",
