@@ -1,7 +1,8 @@
 import type { Badge } from "@/lib/generated/prisma/enums";
 
 // What the Menu page sends to the browser (prices in cents).
-export type AdminCategory = { id: string; slug: string; name: string; isVisible: boolean };
+/** name = Khmer name, nameEn = English name (either may be empty, not both); show with categoryText + pick */
+export type AdminCategory = { id: string; slug: string; name: string; nameEn: string; isVisible: boolean };
 
 export type AdminItem = {
   id: string;

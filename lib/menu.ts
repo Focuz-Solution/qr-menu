@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { Product, ShopCategory, Variant } from "@/lib/shop";
+import { categoryText, type Product, type ShopCategory, type Variant } from "@/lib/shop";
 import { cleanTiers, type Tiers } from "@/lib/wholesale";
 import { prisma } from "@/lib/db";
 import { originalCents, rulesFor, saleCents } from "@/lib/price-rules";
@@ -25,6 +25,7 @@ export const getMenu = cache(async (shopId: string | null): Promise<{ categories
       select: {
         slug: true,
         name: true,
+        nameEn: true,
         items: {
           where: { isVisible: true, deletedAt: null },
           orderBy: { sortOrder: "asc" },
@@ -94,7 +95,7 @@ export const getMenu = cache(async (shopId: string | null): Promise<{ categories
         };
       }),
     );
-    return { categories: rows.map((c) => ({ slug: c.slug, name: c.name })), products };
+    return { categories: rows.map((c) => ({ slug: c.slug, name: categoryText(c) })), products };
   } catch (cause) {
     // no database configured (build without DATABASE_URL) → empty shop instead of a failed build.
     // With a database, a failed read throws: Next keeps serving the last good page instead of caching an empty shop.
