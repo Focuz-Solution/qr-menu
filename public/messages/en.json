@@ -13,9 +13,11 @@
     "productCount": "{count, plural, one {# product} other {# products}}",
     "clearSearch": "Clear search",
     "cart": "Cart",
-    "filterSize": "Filter by size",
+    "filterSize": "Filter by option",
     "clearSize": "Clear",
-    "filterSizeButton": "Size"
+    "filterSizeButton": "Options",
+    "switchLanguage": "Switch to Khmer",
+    "cartCount": "Cart ({count, plural, one {# item} other {# items}})"
   },
   "product": {
     "moreToGet": "Add {more} more to get {get, plural, =1 {a product} other {# products}} free",
@@ -470,7 +472,10 @@
       "alsoShowIn": "Also show in",
       "categorySearch": "Search categories",
       "noCategoryMatch": "No categories found",
-      "alsoIn": "Also in: {names}"
+      "alsoIn": "Also in: {names}",
+      "categoryNameKm": "Khmer name",
+      "categoryNameEn": "English name",
+      "categoryNameHint": "Fill in at least one. An empty one shows the other language's name."
     },
     "roles": {
       "owner": "Owner",

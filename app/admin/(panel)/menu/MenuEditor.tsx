@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, FolderPlus, GripVertical, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import type { ErrorCode, Result } from "@/lib/result";
+import { categoryText, pick } from "@/lib/shop";
 import { moveTo, useDragSort } from "@/lib/use-drag-sort";
 import { useFlip } from "@/lib/use-flip";
 import { cn, dragLifted, dragRow } from "@/lib/utils";
@@ -19,13 +20,16 @@ import { createCategory, deleteCategory, deleteItem, reorderCategories, reorderI
 import { ItemForm } from "./ItemForm";
 import { ProductTable } from "./ProductTable";
 import type { AdminCategory, AdminItem, AdminSize } from "./types";
-import { Req } from "@/components/FieldMark";
+import { Opt } from "@/components/FieldMark";
 
 type CatChange = { order: string[] } | { id: string; patch: Partial<AdminCategory> };
 
 export function MenuEditor({ categories, items, sizes }: { categories: AdminCategory[]; items: AdminItem[]; sizes: AdminSize[] }) {
   const t = useTranslations("admin.menu");
   const te = useTranslations("errors");
+  const lang = useLocale();
+  // a category's name in the admin's language (an empty one → the other language's)
+  const label = (c: AdminCategory) => pick(categoryText(c), lang);
   const [pending, start] = useTransition();
   const [error, setError] = useState<ErrorCode | null>(null);
 
@@ -136,9 +140,9 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
                     <RenameRow
                       category={c}
                       onCancel={() => setRenamingId(null)}
-                      onSave={(n) => {
+                      onSave={(names) => {
                         setRenamingId(null);
-                        run(() => updateCategory(c.id, { name: n }), () => applyCat({ id: c.id, patch: { name: n } }));
+                        run(() => updateCategory(c.id, names), () => applyCat({ id: c.id, patch: names }));
                       }}
                     />
                   ) : (
@@ -146,7 +150,7 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
                     {/* drag handle: mouse + touch via pointer events (saved on release), keyboard via ↑/↓ */}
                     <button
                       type="button"
-                      aria-label={t("reorder", { name: c.name })}
+                      aria-label={t("reorder", { name: label(c) })}
                       disabled={pending}
                       className="flex w-10 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
                       onPointerDown={(e) => startDrag(e, c.id, cats.map((x) => x.id))}
@@ -168,7 +172,7 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
                       className="flex min-h-14 min-w-0 flex-1 items-center gap-2 py-2 pr-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <span className={cn("min-w-0 flex-1", !c.isVisible && "opacity-55")}>
-                        <span className="block leading-snug">{c.name}</span>
+                        <span className="block leading-snug">{label(c)}</span>
                         <span className="block text-xs text-muted-foreground">
                           {!c.isVisible && t("hidden")}
                         </span>
@@ -208,7 +212,7 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
             {/* header row, same height/style as the Categories card */}
             <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 pr-3 pl-4">
               <p className="mr-auto min-w-0 text-sm">
-                <span id="cat-title" className="font-semibold">{cat.name}</span>
+                <span id="cat-title" className="font-semibold">{label(cat)}</span>
                 <span className="text-muted-foreground"> · {t("itemsCount", { count: catItems.length })}</span>
               </p>
               {/* one small toolbar: rename, delete | show on shop */}
@@ -260,7 +264,7 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
                 key={cat.id}
                 items={catItems}
                 pending={pending}
-                categoryName={(id) => cats.find((c) => c.id === id)?.name ?? ""}
+                categoryName={(id) => { const c = cats.find((x) => x.id === id); return c ? label(c) : ""; }}
                 onEdit={setEditing}
                 onFlag={(id, patch) => run(() => setItemFlags(id, patch), () => applyItem({ id, patch }))}
                 onDelete={(item) => {
@@ -338,47 +342,69 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
   );
 }
 
-/** Rename in place: one name (Khmer or English), shown as is in both languages. Enter saves, Esc cancels. */
+/** Rename in place: a Khmer and an English name (either may stay empty, not both — the shop then shows the other one).
+ *  Enter saves, Esc cancels. */
 function RenameRow({
   category,
   onSave,
   onCancel,
 }: {
   category: AdminCategory;
-  onSave: (name: string) => void;
+  onSave: (names: { name: string; nameEn: string }) => void;
   onCancel: () => void;
 }) {
   const t = useTranslations("admin.menu");
-  const [value, setValue] = useState(category.name);
-  const empty = !value.trim();
+  const [km, setKm] = useState(category.name);
+  const [en, setEn] = useState(category.nameEn);
+  const empty = !km.trim() && !en.trim();
+  const input = "h-8 min-w-0 rounded-md border-input bg-background px-2.5 text-sm shadow-xs focus-visible:ring-2";
 
   return (
     <form
       className="flex min-h-14 min-w-0 flex-1 items-center gap-1.5 py-2 pr-2 pl-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!empty) onSave(value.trim());
+        if (!empty) onSave({ name: km.trim(), nameEn: en.trim() });
       }}
+      onKeyDown={(e) => e.key === "Escape" && onCancel()}
     >
-      <Label htmlFor={`rename-${category.id}`} className="sr-only">{t("categoryName")} <Req /></Label>
-      <Input
-        id={`rename-${category.id}`}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        required
-        autoFocus
-        maxLength={80}
-        onFocus={(e) => e.currentTarget.select()}
-        onKeyDown={(e) => e.key === "Escape" && onCancel()}
-        aria-invalid={empty || undefined}
-        className="h-8 min-w-0 flex-1 rounded-md border-input bg-background px-2.5 text-sm shadow-xs focus-visible:ring-2"
-      />
-      <Button type="submit" size="icon-sm" className="shrink-0 rounded-md" disabled={empty} aria-label={t("save")} title={t("save")}>
-        <Check aria-hidden />
-      </Button>
-      <Button type="button" variant="outline" size="icon-sm" className="shrink-0 rounded-md" onClick={onCancel} aria-label={t("cancel")} title={t("cancel")}>
-        <X aria-hidden />
-      </Button>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Label htmlFor={`rename-${category.id}`} className="sr-only">{t("categoryNameKm")} <Opt /></Label>
+        <Input
+          id={`rename-${category.id}`}
+          lang="km"
+          value={km}
+          onChange={(e) => setKm(e.target.value)}
+          autoFocus
+          maxLength={80}
+          placeholder={t("categoryNameKm")}
+          onFocus={(e) => e.currentTarget.select()}
+          aria-invalid={empty || undefined}
+          aria-describedby={`rename-hint-${category.id}`}
+          className={input}
+        />
+        <Label htmlFor={`rename-en-${category.id}`} className="sr-only">{t("categoryNameEn")} <Opt /></Label>
+        <Input
+          id={`rename-en-${category.id}`}
+          lang="en"
+          value={en}
+          onChange={(e) => setEn(e.target.value)}
+          maxLength={80}
+          placeholder={t("categoryNameEn")}
+          aria-invalid={empty || undefined}
+          aria-describedby={`rename-hint-${category.id}`}
+          className={input}
+        />
+        <p id={`rename-hint-${category.id}`} className={cn("text-xs", empty ? "text-destructive" : "text-muted-foreground")}>{t("categoryNameHint")}</p>
+      </div>
+      <div className="flex shrink-0 flex-col gap-1.5 self-start">
+        <Button type="submit" size="icon-sm" className="rounded-md" disabled={empty} aria-label={t("save")} title={t("save")}>
+          <Check aria-hidden />
+        </Button>
+        <Button type="button" variant="outline" size="icon-sm" className="rounded-md" onClick={onCancel} aria-label={t("cancel")} title={t("cancel")}>
+          <X aria-hidden />
+        </Button>
+      </div>
     </form>
   );
 }

@@ -6,8 +6,11 @@ export const LOCALES = ["km", "en"] as const;
 export type Lang = (typeof LOCALES)[number];
 export type T = Record<Lang, string>;
 
-/** text in the current language; falls back to Khmer when the English text is missing */
-export const pick = (t: T, lang: string) => t[lang as Lang] || t.km;
+/** text in the current language; an empty one falls back to the other language (English → Khmer, Khmer → English) */
+export const pick = (t: T, lang: string) => t[lang as Lang] || t.km || t.en;
+
+/** a category's two names (Khmer in `name`, English in `nameEn`) as one translatable text */
+export const categoryText = (c: { name: string; nameEn: string }): T => ({ km: c.name, en: c.nameEn });
 
 // size ("100 ml") or shade (hex)
 // `full` (here, Size and Product): the price before a Sale price rule, only while one lowers it (`price` is then the sale price)
@@ -17,7 +20,7 @@ export type Variant = { label: string; hex?: string; price?: number; full?: numb
 export type Size = { id: string; name: string; price?: number; full?: number; order: number };
 
 /** a category on the shop (from Admin → Menu): its slug is the anchor id, the name is shown as is */
-export type ShopCategory = { slug: string; name: string };
+export type ShopCategory = { slug: string; name: T };
 /** category slug */
 export type Category = string;
 

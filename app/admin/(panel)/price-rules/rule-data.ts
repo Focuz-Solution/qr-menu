@@ -1,5 +1,7 @@
 import "server-only";
+import { getLocale } from "next-intl/server";
 import { prisma } from "@/lib/db";
+import { categoryText, pick } from "@/lib/shop";
 import { cambodiaToday, dayText, parseBundle, parseDeal, parseFreeDelivery, parseGift, parseSale, parseSetPrice, parseSpend, parseSteps, type QtyStep, type SpendStep } from "@/lib/price-rules";
 import { EMPTY_STEP, type OtherRule, type RuleInput, type StepInput, type Targets } from "./types";
 
@@ -13,7 +15,7 @@ export async function ruleTargets(shopId: string): Promise<Targets> {
       orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }],
       select: {
         id: true, name: true, categoryId: true, priceCents: true, compareAtCents: true,
-        category: { select: { name: true } },
+        category: { select: { name: true, nameEn: true } },
         images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
       },
     }),
@@ -25,7 +27,9 @@ export async function ruleTargets(shopId: string): Promise<Targets> {
     }),
     prisma.priceRule.findMany({ where: { shopId, type: "free_gift" }, select: { type: true, config: true } }),
   ]);
-  const list = items.map(({ images, category, ...i }) => ({ ...i, category: category.name, image: images[0]?.url ?? "" }));
+  // the category's name in the admin's language (an empty one → the other language's)
+  const lang = await getLocale();
+  const list = items.map(({ images, category, ...i }) => ({ ...i, category: pick(categoryText(category), lang), image: images[0]?.url ?? "" }));
   const byId = new Map(list.map((i) => [i.id, i]));
   const used = new Map<string, number>();
   for (const r of giftRules) {
