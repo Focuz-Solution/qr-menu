@@ -93,6 +93,10 @@ export const toAdminOrder = (o: OrderRow): AdminOrder => ({
       // a quick delivery fee change: the fee before and after
       fee: e.type === "deliveryFee" ? feeChange(e.payload) : null,
       createdAt: e.createdAt,
-      actor: e.actorUser?.name ?? (e.actorTelegram as { username?: string } | null)?.username ?? null,
+      // who: the staff member, else the Telegram user, else "KHQR" for a payment received through the Payluy webhook
+      actor:
+        e.actorUser?.name ??
+        (e.actorTelegram as { username?: string } | null)?.username ??
+        ((e.payload as { via?: unknown } | null)?.via === "khqr" ? "KHQR" : null),
     })),
 });

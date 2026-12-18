@@ -18,7 +18,8 @@ export type CheckoutInput = {
   landmark: string;
   mapUrl: string;
   note: string;
-  payment: "cod" | "bank_transfer";
+  /** khqr = pay online now (only when the shop turned it on; checked again on the server) */
+  payment: "cod" | "bank_transfer" | "khqr";
   /** "I'll pay the driver myself" (only counts when the shop allows it for the carrier picked) */
   payDriver: boolean;
   /** one per "Send order" attempt: a double tap gives the same order, not two */

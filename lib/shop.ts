@@ -25,7 +25,10 @@ export type Product = {
   slug: string;
   name: T;
   brand?: string;
+  /** main category */
   category: Category;
+  /** more categories it also shows under (after their own products); only shown ones */
+  also?: Category[];
   price: number;
   full?: number;
   oldPrice?: number;
