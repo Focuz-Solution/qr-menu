@@ -10,7 +10,7 @@ export default async function AdminMenuPage() {
     prisma.category.findMany({
       where: { shopId: shop.id },
       orderBy: { sortOrder: "asc" },
-      select: { id: true, slug: true, name: true, isVisible: true },
+      select: { id: true, slug: true, name: true, nameEn: true, isVisible: true },
     }),
     prisma.item.findMany({
       where: { shopId: shop.id, deletedAt: null },

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, PackageOpen, Search, SlidersHorizontal, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Img } from "@/components/Img";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Product, ShopCategory, Size } from "@/lib/shop";
+import { pick as inLang, type Product, type ShopCategory, type Size } from "@/lib/shop";
 import type { ShopLayout } from "@/lib/shop-settings";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./ProductCard";
@@ -40,7 +40,12 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
   const filter = layout === "filter";
   // chips = categories that have products, in the admin's order (empty ones are not shown)
   const chips = categories.filter((c) => products.some((p) => inCat(p, c.slug))).map((c) => c.slug);
-  const nameOf = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
+  const lang = useLocale();
+  // the category's name in the shown language (an empty one → the other language's)
+  const nameOf = (slug: string) => {
+    const c = categories.find((x) => x.slug === slug);
+    return c ? inLang(c.name, lang) : slug;
+  };
   const brands = [...new Set(products.flatMap((p) => (p.brand ? [p.brand] : [])))].sort((a, b) => a.localeCompare(b));
   // tabs with nothing to show are hidden
   const tabs: Tab[] = ["all", "category", "brand", "sale"];
