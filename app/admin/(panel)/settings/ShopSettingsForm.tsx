@@ -611,8 +611,8 @@ function PaymentFields({ on: saved, merchant, ready, errors }: { on: boolean; me
         <input type="hidden" name="khqrEnabled" value={on ? "1" : "0"} />
         <p id="khqr-hint" className="text-xs text-muted-foreground">{t("khqrHint")}</p>
         {errors.khqrEnabled && <p className="text-xs text-destructive">{te(errors.khqrEnabled)}</p>}
-        {/* the server has no Payluy keys yet: the switch can't be turned on */}
-        {!ready && (
+        {/* the server has no Payluy keys yet: only said once someone turns the switch on (shops that don't use KHQR never see it) */}
+        {on && !ready && (
           <p className="flex items-start gap-2 rounded-lg bg-warn px-3 py-2 text-xs text-warn-foreground">
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             {t("payluyMissing")}

@@ -466,7 +466,11 @@
       "addSize": "បន្ថែម “{name}”",
       "sizeName": "ទំហំ",
       "youtube": "វីដេអូ YouTube",
-      "youtubePlaceholder": "បិទភ្ជាប់តំណ YouTube"
+      "youtubePlaceholder": "បិទភ្ជាប់តំណ YouTube",
+      "alsoShowIn": "បង្ហាញក្នុងប្រភេទផ្សេងទៀតដែរ",
+      "categorySearch": "ស្វែងរកប្រភេទ",
+      "noCategoryMatch": "រកមិនឃើញប្រភេទ",
+      "alsoIn": "មានក្នុង៖ {names}"
     },
     "roles": {
       "owner": "ម្ចាស់ហាង",

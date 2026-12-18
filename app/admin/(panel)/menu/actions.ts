@@ -138,7 +138,11 @@ export async function saveItem(id: string | null, input: ItemInput): Promise<Res
   if (youtube && !video) fields.youtube = "badYoutube";
   // the product being edited, the chosen category and the ticked sizes (all of this shop), in one round trip
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-  const [current, category, okSizes] = await Promise.all([
+  // more categories it also shows under: each once, never the main one, at most 30
+  const extraIds = [...new Set((Array.isArray(input.extraCategoryIds) ? input.extraCategoryIds : []).map((x) => String(x ?? "")))]
+    .filter((x) => x !== input.categoryId)
+    .slice(0, 30);
+  const [current, category, okSizes, okExtras] = await Promise.all([
     id ? prisma.item.findFirst({
       where: { id, shopId: shop.id, deletedAt: null },
       select: { categoryId: true, variants: true, images: { orderBy: { sortOrder: "asc" }, select: { url: true } } },
@@ -148,7 +152,10 @@ export async function saveItem(id: string | null, input: ItemInput): Promise<Res
       ? prisma.category.findFirst({ where: { id: input.categoryId, shopId: shop.id }, select: { id: true } })
       : null,
     prisma.size.count({ where: { shopId: shop.id, id: { in: sizes.map((x) => x.sizeId).filter((x) => uuid.test(x)) } } }),
+    // every extra category must be one of this shop's
+    extraIds.length ? prisma.category.count({ where: { shopId: shop.id, id: { in: extraIds.filter((x) => uuid.test(x)) } } }) : 0,
   ]);
+  if (okExtras !== extraIds.length) fields.extraCategoryIds = "invalid";
   // each ticked size once, and every one is this shop's
   if (new Set(sizes.map((x) => x.sizeId)).size !== sizes.length || okSizes !== sizes.length) fields.sizes = "invalid";
   if (id && !current) return { ok: false, error: "notFound" };
@@ -198,6 +205,7 @@ export async function saveItem(id: string | null, input: ItemInput): Promise<Res
         ...data, shopId: shop.id, slug, sortOrder: await nextSort(),
         images: { create: images.map((url, i) => ({ url, sortOrder: i })) },
         sizes: { create: sizes },
+        extraCategories: { create: extraIds.map((categoryId) => ({ categoryId })) },
       },
     });
     await changed();
@@ -213,6 +221,7 @@ export async function saveItem(id: string | null, input: ItemInput): Promise<Res
       // photos changed (added, removed, reordered) → rewrite the rows in the new order
       ...(images.join() !== oldImages.join() && { images: { deleteMany: {}, create: images.map((url, i) => ({ url, sortOrder: i })) } }),
       sizes: { deleteMany: {}, create: sizes },
+      extraCategories: { deleteMany: {}, create: extraIds.map((categoryId) => ({ categoryId })) },
     },
   });
   // wholesale steps follow the variants by id (a changed photo keeps them; a removed variant's go with it).
