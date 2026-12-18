@@ -17,7 +17,9 @@
     "clearSize": "សម្អាត",
     "filterSizeButton": "ជម្រើស",
     "switchLanguage": "ប្តូរទៅភាសាអង់គ្លេស",
-    "cartCount": "កន្ត្រក ({count} មុខ)"
+    "cartCount": "កន្ត្រក ({count} មុខ)",
+    "langEn": "En",
+    "langKm": "ខ្មែរ"
   },
   "product": {
     "moreToGet": "ទិញថែម {more} ទៀត បាន{get, plural, =1 {ផលិតផលមួយ} other {ផលិតផល #}}ឥតគិតថ្លៃ",
