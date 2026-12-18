@@ -1,7 +1,7 @@
 "use client";
 
 import { GripVertical, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Img } from "@/components/Img";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type DiscountType, salePrice, toCents } from "@/lib/money";
-import { formatPrice, thumbUrl } from "@/lib/shop";
+import { categoryText, formatPrice, pick, thumbUrl } from "@/lib/shop";
 import type { ErrorCode } from "@/lib/result";
 import { formatBytes } from "@/lib/compress-image";
 import { uploadImage } from "@/lib/upload-image";
@@ -101,6 +101,7 @@ export function ItemForm({
   const t = useTranslations("admin.menu");
   const tp = useTranslations("product");
   const te = useTranslations("errors");
+  const lang = useLocale();
   const [fields, setFields] = useState<Record<string, ErrorCode>>({});
   const [formError, setFormError] = useState<ErrorCode>();
   const dollars = (cents: number | null | undefined) => (cents == null ? "" : String(cents / 100));
@@ -245,7 +246,7 @@ export function ItemForm({
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      <SelectItem key={c.id} value={c.id}>{pick(categoryText(c), lang)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
