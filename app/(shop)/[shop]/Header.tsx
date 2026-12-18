@@ -1,7 +1,7 @@
 "use client";
 
 import { useShopPath } from "@/lib/shop-path";
-import { Languages, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { ShopLogo } from "@/components/ShopLogo";
 import { useTranslations } from "next-intl";
 import { useShopLang } from "@/components/ShopIntl";
@@ -18,7 +18,7 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
   const home = useShopPath();
   const t = useTranslations("home");
   const hidden = useHideOnScrollDown();
-  const { toggle } = useShopLang();
+  const { lang, toggle } = useShopLang();
 
   return (
     // scrolling down slides it away (the category row then pins at the top); scrolling up brings it back
@@ -49,15 +49,17 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
       >
         <Search className="size-6" strokeWidth={1.75} aria-hidden />
       </button>
-      {/* Khmer ⇄ English, in the browser; the cart floats at the bottom right instead (FloatingCart) */}
+      {/* Khmer ⇄ English, in the browser: "En / ខ្មែរ", the shown language dark, the other grey; the cart floats at the bottom right instead (FloatingCart) */}
       <button
         type="button"
         onClick={toggle}
         aria-label={t("switchLanguage")}
         title={t("switchLanguage")}
-        className="glass-button grid size-11 shrink-0 place-items-center rounded-full text-foreground"
+        className="glass-button flex h-11 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm"
       >
-        <Languages className="size-6" strokeWidth={1.75} aria-hidden />
+        <span className={cn(lang === "en" ? "font-semibold text-foreground" : "text-muted-foreground")}>{t("langEn")}</span>
+        <span className="text-muted-foreground/60" aria-hidden>/</span>
+        <span className={cn(lang === "km" ? "font-semibold text-foreground" : "text-muted-foreground")}>{t("langKm")}</span>
       </button>
     </header>
   );
