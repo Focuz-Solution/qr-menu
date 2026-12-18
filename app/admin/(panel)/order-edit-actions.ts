@@ -39,7 +39,7 @@ export async function updateOrder(id: string, input: OrderEditInput): Promise<Re
   if (!UUID.test(String(id))) return { ok: false, error: "notFound" };
   const order = await prisma.order.findFirst({
     where: { id, shopId },
-    select: { status: true, updatedAt: true, totalCents: true, provinceCode: true, items: { select: { id: true, unitPriceCents: true } } },
+    select: { status: true, updatedAt: true, totalCents: true, provinceCode: true, paymentMethod: true, items: { select: { id: true, unitPriceCents: true } } },
   });
   if (!order) return { ok: false, error: "notFound" };
   if (!isEditable(order.status)) return { ok: false, error: "orderLocked" };
@@ -55,7 +55,8 @@ export async function updateOrder(id: string, input: OrderEditInput): Promise<Re
   const landmark = text(input.landmark, 200);
   const mapUrl = text(input.mapUrl, 500);
   const note = text(input.note, 500);
-  const payment = input.payment === "bank_transfer" ? "bank_transfer" : "cod";
+  // KHQR stays KHQR (its payment is tied to the order); staff can't switch an order to KHQR either
+  const payment = order.paymentMethod === "khqr" ? "khqr" : input.payment === "bank_transfer" ? "bank_transfer" : "cod";
   if (!name) fields.name = "required";
   if (!phone) fields.phone = "badPhone";
   if (!isProvinceCode(provinceCode)) fields.province = "badProvince";

@@ -22,6 +22,7 @@ import { useFlip } from "@/lib/use-flip";
 import { cn, dragLifted, dragRow, latinDigits } from "@/lib/utils";
 import { saveItem } from "./actions";
 import { DescriptionEditor } from "./DescriptionEditor";
+import { CategoryPicker } from "./CategoryPicker";
 import { SizePicker } from "./SizePicker";
 import type { AdminCategory, AdminItem, AdminSize } from "./types";
 import { Opt, Req } from "@/components/FieldMark";
@@ -121,6 +122,13 @@ export function ItemForm({
   const picked = allSizes.filter((z) => z.id in sizePrices);
   const toggleSize = (id: string, on: boolean) =>
     setSizePrices((all) => (on ? { ...all, [id]: "" } : Object.fromEntries(Object.entries(all).filter(([k]) => k !== id))));
+  // main category + more categories it also shows under (never the main one: picking it as main drops it from the extras)
+  const [mainCategory, setMainCategory] = useState(item?.categoryId ?? defaultCategory);
+  const [extraCategories, setExtraCategories] = useState<string[]>(() => (item?.extraCategoryIds ?? []).filter((c) => c !== (item?.categoryId ?? defaultCategory)));
+  const pickMain = (id: string) => {
+    setMainCategory(id);
+    setExtraCategories((all) => all.filter((c) => c !== id));
+  };
   const [busy, setBusy] = useState<string[]>([]); // keys uploading: "main" or a variant key
   const uploading = busy.length > 0;
   const setVariant = (key: string, patch: { image?: string; label?: string; code?: string; price?: string }) =>
@@ -168,7 +176,8 @@ export function ItemForm({
     const input = {
       name: str("name"),
       brand: str("brand"),
-      categoryId: str("categoryId"),
+      categoryId: mainCategory,
+      extraCategoryIds: extraCategories,
       price: str("price"),
       discount: str("discount"),
       discountType,
@@ -210,7 +219,7 @@ export function ItemForm({
               </div>
               {upMessage("main")}
             </div>
-            <div className="grid min-w-0 flex-1 grid-cols-2 content-start gap-x-3 gap-y-4 sm:grid-cols-4">
+            <div className="grid min-w-0 flex-1 grid-cols-2 content-start gap-x-3 gap-y-4 sm:grid-cols-3">
               <div className="col-span-full flex flex-col gap-1.5">
                 <Label htmlFor="name">{t("name")} <Req /></Label>
                 <Input id="name" name="name" aria-required maxLength={200} placeholder={t("namePlaceholder")} defaultValue={item?.name} aria-invalid={!!fields.name || undefined} className="h-11" />
@@ -230,7 +239,7 @@ export function ItemForm({
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="categoryId">{t("category")} <Req /></Label>
-                <Select name="categoryId" defaultValue={item?.categoryId ?? defaultCategory}>
+                <Select name="categoryId" value={mainCategory} onValueChange={pickMain}>
                   <SelectTrigger id="categoryId" aria-required className="h-11! w-full" aria-invalid={!!fields.categoryId || undefined}>
                     <SelectValue />
                   </SelectTrigger>
@@ -241,6 +250,18 @@ export function ItemForm({
                   </SelectContent>
                 </Select>
                 {err("categoryId")}
+              </div>
+              {/* more categories it also shows under in the shop (after their own products); the main one isn't offered */}
+              <div className="col-span-full flex min-w-0 flex-col gap-1.5 sm:col-span-1">
+                <Label htmlFor="extraCategories">{t("alsoShowIn")} <Opt /></Label>
+                <CategoryPicker
+                  id="extraCategories"
+                  categories={categories.filter((c) => c.id !== mainCategory)}
+                  value={extraCategories}
+                  onChange={setExtraCategories}
+                  invalid={!!fields.extraCategoryIds}
+                />
+                {err("extraCategoryIds")}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="brand">{t("brand")} <Opt /></Label>

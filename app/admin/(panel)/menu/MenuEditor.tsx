@@ -260,6 +260,7 @@ export function MenuEditor({ categories, items, sizes }: { categories: AdminCate
                 key={cat.id}
                 items={catItems}
                 pending={pending}
+                categoryName={(id) => cats.find((c) => c.id === id)?.name ?? ""}
                 onEdit={setEditing}
                 onFlag={(id, patch) => run(() => setItemFlags(id, patch), () => applyItem({ id, patch }))}
                 onDelete={(item) => {

@@ -30,11 +30,16 @@ const onSale = (p: Product) => !!p.oldPrice && p.oldPrice > p.price;
 // Template "filter": tabs Show all / By category / By brand / Discount; By category and By brand first show
 // round photo tiles (with a product count), and a tapped tile shows only its products.
 // The search bar is hidden until the header's search icon is tapped.
+/** a product is in a category: its main one, or one it also shows under */
+const inCat = (p: Product, cat: string) => p.category === cat || !!p.also?.includes(cat);
+/** a category's products: its own first (admin order), then the ones it also shows from other categories */
+const inCategory = (list: Product[], cat: string) => [...list.filter((p) => p.category === cat), ...list.filter((p) => p.category !== cat && p.also?.includes(cat))];
+
 export function Catalogue({ categories, products, layout }: { categories: ShopCategory[]; products: Product[]; layout: ShopLayout }) {
   const t = useTranslations();
   const filter = layout === "filter";
   // chips = categories that have products, in the admin's order (empty ones are not shown)
-  const chips = categories.filter((c) => products.some((p) => p.category === c.slug)).map((c) => c.slug);
+  const chips = categories.filter((c) => products.some((p) => inCat(p, c.slug))).map((c) => c.slug);
   const nameOf = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
   const brands = [...new Set(products.flatMap((p) => (p.brand ? [p.brand] : [])))].sort((a, b) => a.localeCompare(b));
   // tabs with nothing to show are hidden
@@ -75,24 +80,25 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
   };
 
   // template "scroll": category chip row; a chip with no matching products is disabled
-  const enabled = new Set(shown.map((p) => p.category));
+  const enabled = new Set(shown.flatMap((p) => [p.category, ...(p.also ?? [])]));
   // template "filter", By category / By brand: the tapped tile (null = show the tiles)
   const brandTab = filter && tab === "brand";
   const pick = filter && (tab === "category" || brandTab) ? active : null;
   const tiles =
     filter && !pick && (tab === "category" || brandTab)
       ? (brandTab ? brands : chips)
-          .map((v) => ({ v, items: shown.filter((p) => (brandTab ? p.brand : p.category) === v) }))
+          .map((v) => ({ v, items: brandTab ? shown.filter((p) => p.brand === v) : inCategory(shown, v) }))
           .filter((x) => x.items.length > 0)
       : null;
   // which products the current tab lets through
   const keep = (p: Product) =>
-    !filter || tab === "all" || (tab === "sale" ? onSale(p) : brandTab ? p.brand === pick : p.category === pick);
+    !filter || tab === "all" || (tab === "sale" ? onSale(p) : brandTab ? p.brand === pick : !!pick && inCat(p, pick));
   // one section per category, in chip order; only sections with products
   // its size filter only narrows the grid (the section and its sizes stay, so it can be changed back)
-  const sections = chips
+  // a picked category: only its own section (a product in several categories would otherwise also show its other sections)
+  const sections = (pick && !brandTab ? chips.filter((c) => c === pick) : chips)
     .map((cat) => {
-      const all = shown.filter((p) => p.category === cat && keep(p));
+      const all = inCategory(shown, cat).filter(keep);
       const sel = sizeSel[cat] ?? [];
       return {
         cat,
