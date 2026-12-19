@@ -3,6 +3,7 @@
 import { GripVertical, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { ImageCropper } from "@/components/ImageCropper";
 import { Img } from "@/components/Img";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -144,8 +145,15 @@ export function ItemForm({
   const variantList = useFlip<HTMLUListElement>("data-variant", shownVariants.map((v) => v.key).join(), dragKey);
   // last upload's message under its own box ("main" or a variant): an error, or "4.2 MB → 210 KB" after shrinking
   const [upMsg, setUpMsg] = useState<{ key: string; error?: ErrorCode; size?: string }>();
+  // a picked photo opens the cropper first (square by default); only the cut part is uploaded
+  const [cropping, setCropping] = useState<{ key: string; file: File; done: (url: string) => void }>();
   const upload = (key: string, file: File | undefined, done: (url: string) => void) => {
     if (!file) return;
+    // not a photo type we take (or too big): send as is, uploadImage gives the error message
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return send(key, file, done);
+    setCropping({ key, file, done });
+  };
+  const send = (key: string, file: File, done: (url: string) => void) => {
     setUpMsg(undefined);
     setBusy((b) => [...b, key]);
     uploadImage(file).then((r) => {
@@ -202,6 +210,18 @@ export function ItemForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      {/* crop the picked photo (its own dialog on top of this one); "Use photo" uploads the cut part */}
+      {cropping && (
+        <ImageCropper
+          key={cropping.key + cropping.file.name + cropping.file.lastModified}
+          file={cropping.file}
+          onCancel={() => setCropping(undefined)}
+          onDone={(cropped) => {
+            setCropping(undefined);
+            send(cropping.key, cropped, cropping.done);
+          }}
+        />
+      )}
       <DialogHeader className="border-b px-6 pt-6 pb-4">
         <DialogTitle className="text-lg">{item ? t("edit") : t("add")}</DialogTitle>
         <DialogDescription className="sr-only">{item ? t("edit") : t("add")}</DialogDescription>

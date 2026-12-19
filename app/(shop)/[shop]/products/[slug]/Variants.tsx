@@ -1,5 +1,6 @@
 "use client";
 
+import { productPhotoName } from "../../ProductCard";
 import { Tag } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -96,7 +97,7 @@ export function Variants({
     <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-start md:gap-8">
       {/* phones: full-width photo under the floating top bar; desktop: left column */}
       <div className="-mx-4 md:sticky md:top-4 md:mx-0">
-        <Gallery images={images} alt={pick(p.name, lang)} onIndexChange={onSlide} jump={jump} video={video} />
+        <Gallery images={images} alt={pick(p.name, lang)} onIndexChange={onSlide} jump={jump} video={video} morph={images[0] === p.image ? productPhotoName(p.slug) : undefined} />
       </div>
 
       {/* phones: frosted white sheet with rounded top overlapping the photo (see-through, no blur: it is tall); desktop: right column */}

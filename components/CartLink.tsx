@@ -3,6 +3,7 @@
 import { useShopPath } from "@/lib/shop-path";
 import { ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { NAV_FORWARD } from "@/components/PageTransition";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ export function CartLink({ className }: { className?: string }) {
   return (
     <Link
       href={path("/checkout")}
+      transitionTypes={NAV_FORWARD}
       aria-label={t("cart")}
       className={cn("relative grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-secondary", className)}
     >

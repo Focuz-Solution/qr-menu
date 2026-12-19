@@ -10,10 +10,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { discountPercent, formatPrice, type Product, pick, thumbUrl } from "@/lib/shop";
 import Link from "next/link";
+import { ViewTransition } from "react";
+import { NAV_FORWARD } from "@/components/PageTransition";
 import { cn } from "@/lib/utils";
 import { markFromList } from "./products/[slug]/BackButton";
 
-export function ProductCard({ product: p, priority }: { product: Product; /** first row of the page: load eagerly, it is the LCP image */ priority?: boolean }) {
+export function ProductCard({ product: p, priority, morph }: {
+  product: Product;
+  /** first row of the page: load eagerly, it is the LCP image */
+  priority?: boolean;
+  /** its photo flies into the product page's photo when tapped (only one card per product on a page: a name must be unique) */
+  morph?: boolean;
+}) {
   const path = useShopPath();
   const lang = useLocale();
   const t = useTranslations("product");
@@ -24,20 +32,22 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
   const PILL = "absolute top-2.5 left-2.5 h-6 gap-1 border-0 px-2.5 text-[11px] font-semibold shadow-sm [&>svg]:size-3!";
 
   return (
-    <Link href={path(`/products/${p.slug}`)} onClick={markFromList} className="glass-panel group block rounded-[1.75rem] p-1.5 pb-3 outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:scale-[0.98]">
+    <Link href={path(`/products/${p.slug}`)} transitionTypes={NAV_FORWARD} onClick={markFromList} className="glass-panel group block rounded-[1.75rem] p-1.5 pb-3 outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:scale-[0.98]">
       {/* the glass card is the link around it; overflow-visible: the rounded corner would cut the offer tag's icon (bottom-left) */}
       <Card className={cn("gap-2 overflow-visible bg-transparent py-0 ring-0", soldOut && "opacity-60")}>
         <div className="relative">
-          <Img
-            src={thumbUrl(p.image)}
-            alt={pick(p.name, lang)}
-            sizes="(min-width: 1024px) 220px, (min-width: 768px) 30vw, 50vw"
-            priority={priority}
-            className="aspect-[1/1.05] rounded-[1.375rem]"
-            fallback={
-              <ImageOff className="absolute inset-0 m-auto size-8 text-muted-foreground/40" aria-hidden />
-            }
-          />
+          <MorphPhoto name={morph ? productPhotoName(p.slug) : undefined}>
+            <Img
+              src={thumbUrl(p.image)}
+              alt={pick(p.name, lang)}
+              sizes="(min-width: 1024px) 220px, (min-width: 768px) 30vw, 50vw"
+              priority={priority}
+              className="aspect-[1/1.05] rounded-[1.375rem]"
+              fallback={
+                <ImageOff className="absolute inset-0 m-auto size-8 text-muted-foreground/40" aria-hidden />
+              }
+            />
+          </MorphPhoto>
           {/* photo's top-left: "Out of stock" (dark glass, reads on any photo), or else the product's tag with its icon */}
           {soldOut ? (
             <Badge className={cn(PILL, "bg-foreground/70 text-background backdrop-blur-sm")}>
@@ -76,5 +86,19 @@ export function ProductCard({ product: p, priority }: { product: Product; /** fi
         </div>
       </Card>
     </Link>
+  );
+}
+
+/** the shared name of a product's photo on the list and on its page (they morph into each other) */
+export const productPhotoName = (slug: string) => `product-photo-${slug}`;
+
+/** a photo that morphs between pages under `name` (no name → just the photo). default="none": it doesn't fade on
+ *  unrelated page changes; share="morph": the CSS class of the fly (globals.css) */
+export function MorphPhoto({ name, children }: { name?: string; children: React.ReactNode }) {
+  if (!name) return children;
+  return (
+    <ViewTransition name={name} share="morph" default="none">
+      {children}
+    </ViewTransition>
   );
 }
