@@ -158,7 +158,7 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
     <>
       {/* search (when open) + category row stay pinned under the sticky header (--shop-header: 72px = py-2 + 56px logo),
           and slide up to the very top together with it while the header is hidden (scrolling down) */}
-      <div className="glass-bar sticky top-(--shop-header) z-10 -mx-4 px-4 [--glass-alpha:38%] [--glass-blur:28px] shadow-[inset_0_-1px_0_rgb(255_255_255/0.7),0_8px_24px_-16px_rgb(0_0_0/0.18)] md:rounded-b-3xl motion-safe:transition-[top] motion-safe:duration-300">
+      <div className="glass-bar sticky top-(--shop-header) z-10 -mx-4 px-4 [--glass-alpha:38%] [--glass-blur:28px] shadow-[inset_0_-1px_0_rgb(255_255_255/0.7),0_8px_24px_-16px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_-1px_0_rgb(255_255_255/0.08),0_8px_24px_-16px_rgb(0_0_0/0.5)] md:rounded-b-3xl motion-safe:transition-[top] motion-safe:duration-300">
         {searching && (
           <div className="py-2">
             <div className="glass-panel flex h-12 items-center rounded-2xl focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
@@ -282,7 +282,7 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
                 src={items[0].image}
                 alt=""
                 sizes="(min-width: 1024px) 100px, 25vw"
-                className="aspect-square w-full rounded-full border border-white/80 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.25)]"
+                className="aspect-square w-full rounded-full border border-white/80 dark:border-white/15 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.25)]"
               />
               <span className="line-clamp-1 w-full text-xs font-medium">{brandTab ? v : nameOf(v)}</span>
               <span className="-mt-1 text-[11px] text-primary">{t("home.productCount", { count: items.length })}</span>
@@ -395,7 +395,7 @@ function SizeFilter({ sizes, value, onChange }: { sizes: (Size & { count: number
         align="end"
         className="glass-liquid w-72 gap-0 rounded-3xl bg-popover/35 p-0 ring-0 supports-[not(backdrop-filter:blur(1px))]:bg-popover [@media(prefers-reduced-transparency:reduce)]:bg-popover"
       >
-        <div className="flex h-12 items-center justify-between gap-2 border-b border-white/60 pr-2 pl-4">
+        <div className="flex h-12 items-center justify-between gap-2 border-b border-white/60 pr-2 pl-4 dark:border-white/10">
           <p className="text-sm font-semibold">{t("filterSize")}</p>
           {value.length > 0 && (
             <button type="button" onClick={() => change([])} className="h-9 rounded-full px-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -408,7 +408,7 @@ function SizeFilter({ sizes, value, onChange }: { sizes: (Size & { count: number
             const on = value.includes(z.id);
             return (
               <li key={z.id}>
-                <label className="flex h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-white/50">
+                <label className="flex h-11 cursor-pointer items-center gap-3 px-4 text-sm hover:bg-white/50 dark:hover:bg-white/10">
                   <Checkbox checked={on} onCheckedChange={(c) => toggle(z.id, c === true)} />
                   <span className={cn("min-w-0 flex-1 truncate", on && "font-medium")}>{z.name}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">{z.count}</span>

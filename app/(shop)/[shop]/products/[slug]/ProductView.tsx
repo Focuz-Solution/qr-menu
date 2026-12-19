@@ -82,7 +82,7 @@ function AddToCart({ slug, image, sizeId, disabled, askPick }: { slug: string; i
     // column, so it never covers anything below the product); clear frosted glass, the text behind it blurred.
     // phones: a full-width bar with a thin bright top edge, above the iPhone home bar.
     // desktop: a floating glass capsule 16px above the screen edge, the buttons inset from its edge, a bright rim + soft shadow
-    <div className="glass-bar sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-white/60 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [--glass-alpha:45%] [--glass-blur:26px] shadow-[0_-1px_0_rgb(0_0_0/0.04)] md:bottom-4 md:mx-0 md:mt-2 md:rounded-[1.75rem] md:border-0 md:p-2.5 md:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.7),inset_0_1px_0_rgb(255_255_255/0.95),0_18px_40px_-18px_rgb(0_0_0/0.35)]">
+    <div className="glass-bar sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-white/60 dark:border-white/10 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [--glass-alpha:45%] [--glass-blur:26px] shadow-[0_-1px_0_rgb(0_0_0/0.04)] md:bottom-4 md:mx-0 md:mt-2 md:rounded-[1.75rem] md:border-0 md:p-2.5 md:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.7),inset_0_1px_0_rgb(255_255_255/0.95),0_18px_40px_-18px_rgb(0_0_0/0.35)] dark:md:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),inset_0_1px_0_rgb(255_255_255/0.14),0_18px_40px_-18px_rgb(0_0_0/0.7)]">
       {/* in the cart already (this option + size) → "Remove" takes that line out, and it turns back into "Add to cart".
           One button either way, so keyboard focus stays on it. */}
       <Button
