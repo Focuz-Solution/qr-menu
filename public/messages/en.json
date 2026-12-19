@@ -19,7 +19,8 @@
     "switchLanguage": "Switch to Khmer",
     "cartCount": "Cart ({count, plural, one {# item} other {# items}})",
     "langEn": "En",
-    "langKm": "ខ្មែរ"
+    "langKm": "ខ្មែរ",
+    "cartBubble": "You have {count, plural, one {# item} other {# items}}"
   },
   "product": {
     "moreToGet": "Add {more} more to get {get, plural, =1 {a product} other {# products}} free",
@@ -86,7 +87,8 @@
     "shipGet": "get free delivery",
     "offerBundle": "Bundle deal",
     "offerInBundle": "Bundle {name} for just {price}",
-    "bundleAlso": "Add these too to get the bundle price. Tap a photo to see it."
+    "bundleAlso": "Add these too to get the bundle price. Tap a photo to see it.",
+    "remove": "Remove"
   },
   "footer": {
     "address": "Address",
@@ -1086,6 +1088,19 @@
       "mixedPrices": "The chosen variants have different base prices, so a fixed step price must be less than {price}.",
       "picked": "{count} of {total} selected",
       "variantN": "Variant {n}"
+    },
+    "crop": {
+      "title": "Crop photo",
+      "hint": "Drag to move the photo. Use the slider or two fingers to zoom. What is inside the frame gets uploaded.",
+      "shape": "Shape",
+      "original": "Original",
+      "frame": "Crop frame: drag or use the arrow keys to move, + / − to zoom",
+      "frameRole": "crop frame",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "cancel": "Cancel",
+      "apply": "Use photo"
     }
   },
   "lang": {
@@ -1173,8 +1188,8 @@
     "shipMore": "Add <b>{amount}</b> more for free delivery",
     "shipMoreItems": "Add <b>{count, plural, one {# more item} other {# more items}}</b> for free delivery",
     "shipDone": "Your order ships free",
-    "payKhqr": "KHQR (pay now)",
-    "payKhqrHint": "Scan with ABA, ACLEDA, Wing or any bank app",
+    "payKhqr": "KHQR",
+    "payKhqrHint": "Pay now by scanning with any banking app",
     "payNowTitle": "Pay with KHQR",
     "payNowHint": "Your order is saved. Scan the code with your banking app to pay now.",
     "payChecking": "Checking your payment…",

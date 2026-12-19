@@ -163,28 +163,28 @@ export function LinesSkeleton({ lines = 3, className }: { lines?: number; classN
 
 // ---------- shop ----------
 
-/** sticky header: logo, running text, search + bag */
+/** sticky glass header (Header.tsx): logo, running-text space, search + the "En / ខ្មែរ" language pill */
 export function ShopHeaderSkeleton() {
   return (
-    <div className="-mx-4 flex items-center justify-between gap-2 px-4 py-2">
+    <div className="glass-bar -mx-4 flex items-center justify-between gap-2 border-b border-white/60 px-4 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)]">
       <Skeleton className="size-14 rounded-full" />
-      <Skeleton className="mx-4 h-4 max-w-60 flex-1" />
-      <div className="flex gap-1">
-        <Skeleton className="size-11 rounded-full" />
-        <Skeleton className="size-11 rounded-full" />
+      <div className="flex min-w-2 flex-1 justify-center px-2">
+        <Skeleton className="h-4 w-full max-w-60" />
       </div>
+      <Skeleton className="size-11 shrink-0 rounded-full" />
+      <Skeleton className="h-11 w-[5.25rem] shrink-0 rounded-full" />
     </div>
   );
 }
 
-/** product cards: photo + two lines of name + price */
+/** product cards (ProductCard.tsx): glass card, photo, two lines of name, price; same grid + gaps as the catalogue */
 export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex flex-col gap-2">
-          <Skeleton className="aspect-[1/1.05] w-full rounded-3xl" />
-          <div className="flex flex-col gap-1.5 px-1">
+        <div key={i} className="glass-panel flex flex-col gap-2 rounded-[1.75rem] p-1.5 pb-3">
+          <Skeleton className="aspect-[1/1.05] w-full rounded-[1.375rem]" />
+          <div className="flex flex-col gap-1.5 px-1.5">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-2/3" />
             <Skeleton className="mt-1 h-5 w-16" />
@@ -195,22 +195,40 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   );
 }
 
-/** shop home: header, search, category circles, product grid */
+/** a category heading (Catalogue.tsx): brand-colour bar, name, hairline to the edge */
+function SectionHeadSkeleton({ width }: { width: string }) {
+  return (
+    <div className="flex items-center gap-3 pb-4">
+      <span className="h-5 w-1 shrink-0 rounded-full bg-primary/40" />
+      <Skeleton className={cn("h-6", width)} />
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
+/** shop home (copies Header + Catalogue): glass header, the glass category chip row, then category sections of cards */
 export function CatalogueSkeleton() {
   return (
     <Loading>
       <ShopHeaderSkeleton />
-      <Skeleton className="mt-2 h-11 w-full rounded-xl" />
-      <div className="grid grid-cols-4 gap-x-2 gap-y-4 pt-4 md:grid-cols-6 lg:grid-cols-8">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className={cn("flex flex-col items-center gap-1.5", i >= 4 && "hidden md:flex", i >= 6 && "md:hidden lg:flex")}>
-            <Skeleton className="aspect-square w-full rounded-full" />
-            <Skeleton className="h-3 w-3/4" />
-          </div>
-        ))}
+      {/* category chips: one swipeable row of pills (different lengths, like names) */}
+      <div className="glass-bar -mx-4 overflow-hidden px-4 shadow-[inset_0_-1px_0_rgb(255_255_255/0.7),0_8px_24px_-16px_rgb(0_0_0/0.18)] [--glass-alpha:38%] [--glass-blur:28px] md:rounded-b-3xl">
+        <div className="flex w-max gap-2 py-3">
+          {["w-24", "w-20", "w-28", "w-16", "w-24", "w-20", "w-28", "w-20"].map((w, i) => (
+            <Skeleton key={i} className={cn("h-11 shrink-0 rounded-full", w)} />
+          ))}
+        </div>
       </div>
-      <Skeleton className="mt-8 mb-4 h-6 w-40" />
-      <ProductGridSkeleton />
+      <div className="space-y-10 pt-2">
+        <section>
+          <SectionHeadSkeleton width="w-36" />
+          <ProductGridSkeleton />
+        </section>
+        <section>
+          <SectionHeadSkeleton width="w-28" />
+          <ProductGridSkeleton count={4} />
+        </section>
+      </div>
     </Loading>
   );
 }

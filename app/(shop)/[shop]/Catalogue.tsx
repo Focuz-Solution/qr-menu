@@ -17,10 +17,10 @@ import { TOGGLE_SEARCH } from "./Header";
 
 // pill chip (categories / brands)
 const CHIP =
-  "glass-button h-11 shrink-0 rounded-full px-4 text-sm font-normal text-primary whitespace-nowrap hover:text-primary data-[state=on]:glass-gloss data-[state=on]:bg-primary data-[state=on]:font-semibold data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
+  "glass-button h-11 shrink-0 rounded-full px-4 text-sm font-normal text-primary whitespace-nowrap hover:text-primary data-[state=on]:glass-gloss data-[state=on]:bg-primary/88 data-[state=on]:font-semibold data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/88 data-[state=on]:hover:text-primary-foreground";
 // tab (template "filter": Show all / By category / By brand / Discount): plain text, the open one a filled pill
 const TAB =
-  "h-11 shrink-0 rounded-full px-6 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:glass-gloss data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary data-[state=on]:hover:text-primary-foreground";
+  "h-11 shrink-0 rounded-full px-6 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:glass-gloss data-[state=on]:bg-primary/88 data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/88 data-[state=on]:hover:text-primary-foreground";
 
 type Tab = "all" | "category" | "brand" | "sale";
 const onSale = (p: Product) => !!p.oldPrice && p.oldPrice > p.price;
@@ -119,6 +119,9 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
     .filter((s) => s.items.length > 0);
   // a picked category's section (its size filter goes on the back row)
   const picked = pick && !brandTab ? sections.find((s) => s.cat === pick) : undefined;
+  // a product shown in several categories: only its first card flies into the product page (a photo name must be unique)
+  const firstCard = new Map<string, string>();
+  for (const sec of sections) for (const p of sec.items) if (!firstCard.has(p.slug)) firstCard.set(p.slug, sec.cat);
   // which sections exist right now — the scroll-spy re-reads the page whenever this changes
   const sectionKey = sections.map((s) => s.cat).join();
 
@@ -332,7 +335,7 @@ export function Catalogue({ categories, products, layout }: { categories: ShopCa
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
               {items.map((p, j) => (
                 // top row of the first section is above the fold — one of these is the LCP image
-                <ProductCard key={p.slug} product={p} priority={i === 0 && j < 4} />
+                <ProductCard key={p.slug} product={p} priority={i === 0 && j < 4} morph={firstCard.get(p.slug) === cat} />
               ))}
             </div>
           </section>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
+import { PageTransition } from "@/components/PageTransition";
 import { getMenu } from "@/lib/menu";
 import { richToText } from "@/lib/rich-text";
 import { pick } from "@/lib/shop";
@@ -42,5 +43,9 @@ export async function ShopProduct({ shop, slug }: { shop: string; slug: string }
   const { shopId, product } = await findProduct(shop, slug);
   if (!product) notFound();
   setRequestLocale((await shopSettings(shopId)).language);
-  return <ProductView product={product} />;
+  return (
+    <PageTransition>
+      <ProductView product={product} />
+    </PageTransition>
+  );
 }
