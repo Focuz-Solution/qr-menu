@@ -19,6 +19,8 @@ export type ShopInput = {
   language: string;
   /** home page template: "scroll" | "filter" */
   layout: string;
+  /** seasonal look: "none" | "christmas" (lib/themes.ts) */
+  theme: string;
   /** how orders print (Admin → Orders): "receipt" | "a5" | "a4" (lib/receipt-format.ts) */
   receiptFormat: string;
   /** running text in the shop header */

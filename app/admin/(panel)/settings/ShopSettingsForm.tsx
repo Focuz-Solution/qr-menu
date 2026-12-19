@@ -277,7 +277,7 @@ function ReceiptPicker({ value, error }: { value: string; error?: ErrorCode }) {
 }
 
 /** a required drop-down (shop language) */
-function Choice({ name, value, error, options }: { name: "language"; value: string; error?: ErrorCode; options: [string, string][] }) {
+function Choice({ name, value, error, options }: { name: "language" | "theme"; value: string; error?: ErrorCode; options: [string, string][] }) {
   const t = useTranslations("admin.settings");
   const te = useTranslations("errors");
   return (
@@ -385,6 +385,8 @@ export function ShopSettingsForm({
               <>
                 <Choice name="language" value={values.language} error={errors.language} options={[["km", t("languageKm")], ["en", t("languageEn")]]} />
                 <Field name="notice" value={values.notice} error={errors.notice} maxLength={200} placeholder={t("noticePlaceholder")} />
+                {/* seasonal look of the shop pages (background drawings + effects) */}
+                <Choice name="theme" value={values.theme} error={errors.theme} options={[["none", t("themeNone")], ["christmas", t("themeChristmas")]]} />
                 {/* Page template | QR code — one row on wide screens (thin line between), QR below otherwise */}
                 <div className="flex flex-col gap-6 sm:col-span-2 xl:flex-row xl:items-start">
                   <LayoutPicker value={values.layout} error={errors.layout} />
