@@ -21,6 +21,9 @@ export function brandStyles(brandColor: string | null, brandText: string | null)
   return brandColor
     ? ({
         "--primary": brandColor,
+        // kept apart for the shop's night colours (globals.css, html.dark body), which replace the ones below
+        "--brand-primary": brandColor,
+        "--brand-primary-fg": brandText ?? "#ffffff",
         "--primary-foreground": brandText ?? "#ffffff",
         "--ring": brandColor,
         "--secondary": `color-mix(in oklch, ${brandColor} 8%, white)`,

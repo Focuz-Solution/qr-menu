@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { LiquidGlassFilter } from "@/components/LiquidGlassFilter";
+import { ChristmasScene } from "@/components/themes/ChristmasScene";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { ShopIntl } from "@/components/ShopIntl";
+import { MODE_SCRIPT } from "@/components/ColorMode";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { MenuProvider } from "@/components/MenuProvider";
 import { getMenuList } from "@/lib/menu";
@@ -48,7 +50,7 @@ export async function shopMetadata(slug: string, base: string): Promise<Metadata
 export async function ShopShell({ slug, base, children }: { slug: string; base: string; children: React.ReactNode }) {
   const shopId = await shopBySlug(slug);
   // the shop shows the language the owner picked in Settings → Appearance (not the address)
-  const { language: locale, brandColor, brandText } = await shopSettings(shopId);
+  const { language: locale, brandColor, brandText, theme } = await shopSettings(shopId);
   setRequestLocale(locale);
   // the light list (no descriptions): the cart, checkout and every page read it
   const { products } = await getMenuList(shopId);
@@ -65,8 +67,14 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
 
   return (
     // data-shop: the cart's storage key (one cart per shop, whichever address it was opened on)
-    <html lang={locale} data-shop={slug} className={`${fontVariables} h-full antialiased`} style={brand}>
-      <body className="shop-backdrop min-h-full">
+    // suppressHydrationWarning: MODE_SCRIPT adds "dark" (night mode) to <html> before React starts
+    <html lang={locale} data-shop={slug} className={`${fontVariables} h-full antialiased`} style={brand} suppressHydrationWarning>
+      <head>
+        {/* day / night before the first paint (no white flash at night): fixed text, components/ColorMode.tsx */}
+        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+      </head>
+      {/* theme-<name>: the seasonal look picked in Settings → Appearance (globals.css) */}
+      <body className={`shop-backdrop min-h-full${theme !== "none" ? ` theme-${theme}` : ""}`}>
         <ShopIntl shop={slug} initial={locale} messages={{ km, en }} timeZone="Asia/Phnom_Penh">
           <ShopPathProvider slug={slug} base={base}>
             <MenuProvider products={products} rules={{ spend, gifts, delivery }}>
@@ -76,6 +84,8 @@ export async function ShopShell({ slug, base, children }: { slug: string; base: 
             </MenuProvider>
           </ShopPathProvider>
         </ShopIntl>
+        {/* seasonal drawings behind the page + falling snow in front (still pictures + CSS only, no JavaScript) */}
+        {theme === "christmas" && <ChristmasScene />}
         <ShakeOnSubmit />
         {/* the "water" bend of liquid glass surfaces (.glass-liquid) */}
         <LiquidGlassFilter />
