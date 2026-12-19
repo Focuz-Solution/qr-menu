@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { thumbUrl } from "@/lib/shop";
+import { MorphPhoto } from "../../ProductCard";
 import { cn } from "@/lib/utils";
 
 // true on md+ screens (desktop layout), false on phones and during static render
@@ -47,9 +48,12 @@ export function Gallery({
   onIndexChange,
   jump,
   video,
+  morph,
 }: {
   images: string[];
   alt: string;
+  /** shared photo name: the list card's photo flies into the first photo */
+  morph?: string;
   /** the product's YouTube video id: the last slide */
   video?: string;
   focus?: string;
@@ -196,6 +200,8 @@ export function Gallery({
         <CarouselContent className="mt-0 ml-0 md:h-full">
           {images.map((src, i) => (
             <CarouselItem key={src} className="relative pt-0 pl-0 md:h-full">
+              {/* the first photo: where the tapped card's photo flies in (morph) */}
+              <MorphPhoto name={i === 0 ? morph : undefined}>
               <Img
                 src={src}
                 alt={many ? `${alt} (${i + 1}/${images.length})` : alt}
@@ -205,6 +211,7 @@ export function Gallery({
                 className="aspect-square bg-background md:aspect-auto md:h-full"
                 fallback={fallback}
               />
+              </MorphPhoto>
               {/* phones: tapping the photo opens the full-screen viewer (a swipe doesn't count as a tap) */}
               <button type="button" onClick={() => setViewing(true)} aria-label={t("viewPhoto")} className="absolute inset-0 md:hidden" />
             </CarouselItem>

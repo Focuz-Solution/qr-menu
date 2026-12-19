@@ -1,5 +1,6 @@
 "use client";
 
+import { NAV_FORWARD } from "@/components/PageTransition";
 import { Boxes, Gift, Layers, type LucideIcon, Package, ReceiptText, Tags, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useProducts, useRules } from "@/components/MenuProvider";
@@ -77,6 +78,7 @@ export function OfferBox({ product: p, image, sizeId, onSale }: { product: Produ
                     <Link
                       key={o.slug}
                       href={path(`/products/${o.slug}`)}
+                      transitionTypes={NAV_FORWARD}
                       aria-label={`${pick(o.name, lang)}${qty > 1 ? ` ×${qty}` : ""}`}
                       title={pick(o.name, lang)}
                       className="relative shrink-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

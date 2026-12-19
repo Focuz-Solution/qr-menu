@@ -3,6 +3,7 @@
 import { useShopPath, useShopSlug } from "@/lib/shop-path";
 import { Banknote, CheckCircle2, Gift, Landmark, Loader2, LocateFixed, Minus, Plus, QrCode, Send, Tag, Trash2, Truck, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import { NAV_BACK } from "@/components/PageTransition";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -79,7 +80,7 @@ export function Checkout({ zones, minOrderCents, orderingEnabled, khqr, telegram
         <div className="space-y-4 py-16 text-center">
           <p className="text-muted-foreground">{t("empty")}</p>
           <Button asChild variant="outline" className="h-11 rounded-full">
-            <Link href={path()}>{t("browse")}</Link>
+            <Link href={path()} transitionTypes={NAV_BACK}>{t("browse")}</Link>
           </Button>
         </div>
       ) : !orderingEnabled ? (
@@ -107,7 +108,8 @@ function CheckoutForm({ zones, minOrderCents, khqr, telegramBotId, onDone }: { z
   // remembered on this device, per shop: the receiver's name + phone from the last order (savedReceiver) and a connected
   // Telegram (30 days); everything else starts empty. Safe to read here: the form only renders in the browser
   // (on the server the cart is empty).
-  const [d, setD] = useState<Details>(() => ({ ...EMPTY, ...savedReceiver(shopSlug), telegram: savedTelegram(shopSlug) }));
+  // payment starts on KHQR when the shop accepts it (pay now), else cash on delivery
+  const [d, setD] = useState<Details>(() => ({ ...EMPTY, payment: khqr ? "khqr" : "cod", ...savedReceiver(shopSlug), telegram: savedTelegram(shopSlug) }));
   // the name / phone came from the last order: a "Not you? Clear" link under them (gone once cleared)
   const [remembered, setRemembered] = useState(() => !!savedReceiver(shopSlug).name);
   const forgetReceiver = () => {
@@ -411,9 +413,9 @@ function CheckoutForm({ zones, minOrderCents, khqr, telegramBotId, onDone }: { z
             {(
               [
                 ["cod", t("payCod"), t("payCodHint"), Banknote],
-                ["bank_transfer", t("payBank"), t("payBankHint"), Landmark],
-                // pay online now by KHQR: only when the shop turned it on
-                ...(khqr ? [["khqr", t("payKhqr"), t("payKhqrHint"), QrCode] as const] : []),
+                // the shop turned KHQR on (Admin → Settings → Online payment): it takes the place of bank transfer —
+                // the customer pays now with any banking app; off → bank transfer (the shop sends its account details)
+                khqr ? (["khqr", t("payKhqr"), t("payKhqrHint"), QrCode] as const) : (["bank_transfer", t("payBank"), t("payBankHint"), Landmark] as const),
               ] as const
             ).map(([value, label, hint, Icon]) => {
               const on = d.payment === value;
@@ -423,7 +425,7 @@ function CheckoutForm({ zones, minOrderCents, khqr, telegramBotId, onDone }: { z
                 <label
                   key={value}
                   className={cn(
-                    "glass-button flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl p-3 transition-[scale,box-shadow,background-color] duration-200 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                    "glass-button flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl p-3 [--glass-press:1.02] has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
                     on ? "bg-background/90 ring-2 ring-primary" : "hover:bg-background/75",
                   )}
                 >
@@ -431,7 +433,7 @@ function CheckoutForm({ zones, minOrderCents, khqr, telegramBotId, onDone }: { z
                   <span
                     className={cn(
                       "grid size-10 shrink-0 place-items-center rounded-full transition-colors duration-200",
-                      on ? "glass-gloss bg-primary text-primary-foreground" : "glass-button text-primary",
+                      on ? "glass-gloss bg-primary/88 text-primary-foreground" : "glass-button text-primary",
                     )}
                     aria-hidden
                   >
@@ -460,7 +462,7 @@ function CheckoutForm({ zones, minOrderCents, khqr, telegramBotId, onDone }: { z
           {items.map((i) => (
             <li key={i.key} className="flex flex-col gap-2">
               <div className="flex gap-3">
-              <Link href={path(`/products/${i.product.slug}`)} className="shrink-0">
+              <Link href={path(`/products/${i.product.slug}`)} transitionTypes={NAV_BACK} className="shrink-0">
                 <Img src={thumbUrl(i.image)} alt={pick(i.product.name, lang)} sizes="56px" className="size-14 rounded-lg" />
               </Link>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -697,7 +699,7 @@ function ReceiptView({ receipt: r }: { receipt: Receipt }) {
       </section>
 
       <Button asChild className="h-12 rounded-full text-base">
-        <Link href={path()}>{t("backToShop")}</Link>
+        <Link href={path()} transitionTypes={NAV_BACK}>{t("backToShop")}</Link>
       </Button>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Gift, Minus, Plus, ShoppingBag, Tag, Truck, type LucideIcon } from "lucide-react";
+import { Check, Gift, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CartLink } from "@/components/CartLink";
 import { Badge } from "@/components/ui/badge";
@@ -83,16 +83,26 @@ function AddToCart({ slug, image, sizeId, disabled, askPick }: { slug: string; i
     // phones: a full-width bar with a thin bright top edge, above the iPhone home bar.
     // desktop: a floating glass capsule 16px above the screen edge, the buttons inset from its edge, a bright rim + soft shadow
     <div className="glass-bar sticky bottom-0 z-20 -mx-4 flex gap-2 border-t border-white/60 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] [--glass-alpha:45%] [--glass-blur:26px] shadow-[0_-1px_0_rgb(0_0_0/0.04)] md:bottom-4 md:mx-0 md:mt-2 md:rounded-[1.75rem] md:border-0 md:p-2.5 md:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.7),inset_0_1px_0_rgb(255_255_255/0.95),0_18px_40px_-18px_rgb(0_0_0/0.35)]">
-      <Button size="lg" className="h-12 flex-1 rounded-full" disabled={disabled || image === null || qty > 0} onClick={() => (image === undefined ? askPick() : image !== null && addToCart(key))}>
-        <ShoppingBag className="size-5" aria-hidden />
-        {t("addToBag")}
+      {/* in the cart already (this option + size) → "Remove" takes that line out, and it turns back into "Add to cart".
+          One button either way, so keyboard focus stays on it. */}
+      <Button
+        size="lg"
+        variant={qty > 0 ? "outline" : "default"}
+        // in the cart: a compact Remove (just fits its text), the quantity pill takes the room
+        className={cn("h-12 rounded-full", qty > 0 ? "shrink-0 px-4 text-destructive hover:text-destructive" : "flex-1")}
+        // removing always works (even if the product went out of stock); adding needs a photo showing and stock
+        disabled={qty === 0 && (disabled || image === null)}
+        onClick={() => (qty > 0 ? setQty(key, 0) : image === undefined ? askPick() : image !== null && addToCart(key))}
+      >
+        {qty > 0 ? <Trash2 className="size-5" aria-hidden /> : <ShoppingBag className="size-5" aria-hidden />}
+        {qty > 0 ? t("remove") : t("addToBag")}
       </Button>
       {qty > 0 && (
-        <div className="glass-button flex h-12 shrink-0 items-center rounded-full active:scale-100!">
+        <div className="glass-button flex h-12 min-w-0 flex-1 items-center rounded-full active:scale-100!">
           <Button variant="ghost" size="icon" className="h-11 w-10 rounded-full" aria-label={t("less")} onClick={() => setQty(key, qty - 1)}>
             <Minus className="size-4" aria-hidden />
           </Button>
-          <QtyInput value={qty} onChange={(q) => setQty(key, q)} label={t("quantity")} className="min-w-5" />
+          <QtyInput value={qty} onChange={(q) => setQty(key, q)} label={t("quantity")} className="min-w-5 flex-1" />
           <Button variant="ghost" size="icon" className="h-11 w-10 rounded-full" aria-label={t("more")} disabled={qty >= MAX_QTY} onClick={() => setQty(key, qty + 1)}>
             <Plus className="size-4" aria-hidden />
           </Button>

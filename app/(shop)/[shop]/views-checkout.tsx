@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { PageTransition } from "@/components/PageTransition";
 import { prisma } from "@/lib/db";
 import { deliveryZones } from "@/lib/delivery";
 import type { Zone } from "@/lib/orders";
@@ -41,5 +42,9 @@ export async function ShopCheckout({ shop }: { shop: string }) {
   const shopId = await shopBySlug(shop);
   if (!shopId) notFound();
   setRequestLocale((await shopSettings(shopId)).language);
-  return <Checkout {...await rules(shopId)} telegramBotId={botId()} />;
+  return (
+    <PageTransition>
+      <Checkout {...await rules(shopId)} telegramBotId={botId()} />
+    </PageTransition>
+  );
 }
