@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { ShopLogo } from "@/components/ShopLogo";
 import { useTranslations } from "next-intl";
 import { useShopLang } from "@/components/ShopIntl";
+import { ColorModeButton } from "@/components/ColorMode";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -24,7 +25,7 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
     // scrolling down slides it away (the category row then pins at the top); scrolling up brings it back
     <header
       className={cn(
-        "glass-bar sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-white/60 px-4 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)] motion-safe:transition-transform motion-safe:duration-300",
+        "glass-bar sticky top-0 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-white/60 px-4 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)] dark:border-white/10 dark:shadow-[0_1px_0_rgb(0_0_0/0.3)] motion-safe:transition-transform motion-safe:duration-300",
         hidden && "-translate-y-full",
       )}
     >
@@ -49,18 +50,19 @@ export function Header({ notice, name, logo }: { notice: string; name: string; l
       >
         <Search className="size-6" strokeWidth={1.75} aria-hidden />
       </button>
-      {/* Khmer ⇄ English, in the browser: "En / ខ្មែរ", the shown language dark, the other grey; the cart floats at the bottom right instead (FloatingCart) */}
+      {/* Khmer ⇄ English, in the browser: shows only the language it switches TO ("En" on the Khmer page, "ខ្មែរ" on the
+          English one); the cart floats at the bottom right instead (FloatingCart) */}
       <button
         type="button"
         onClick={toggle}
         aria-label={t("switchLanguage")}
         title={t("switchLanguage")}
-        className="glass-button flex h-11 shrink-0 items-center gap-1 rounded-full px-3.5 text-sm"
+        className="glass-button grid h-11 min-w-11 shrink-0 place-items-center rounded-full px-3 text-sm font-semibold text-foreground"
       >
-        <span className={cn(lang === "en" ? "font-semibold text-foreground" : "text-muted-foreground")}>{t("langEn")}</span>
-        <span className="text-muted-foreground/60" aria-hidden>/</span>
-        <span className={cn(lang === "km" ? "font-semibold text-foreground" : "text-muted-foreground")}>{t("langKm")}</span>
+        {lang === "km" ? t("langEn") : t("langKm")}
       </button>
+      {/* day ⇄ night (this device only) */}
+      <ColorModeButton />
     </header>
   );
 }

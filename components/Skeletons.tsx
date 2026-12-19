@@ -166,13 +166,15 @@ export function LinesSkeleton({ lines = 3, className }: { lines?: number; classN
 /** sticky glass header (Header.tsx): logo, running-text space, search + the "En / ខ្មែរ" language pill */
 export function ShopHeaderSkeleton() {
   return (
-    <div className="glass-bar -mx-4 flex items-center justify-between gap-2 border-b border-white/60 px-4 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)]">
+    <div className="glass-bar -mx-4 flex items-center justify-between gap-2 border-b border-white/60 px-4 py-2 shadow-[0_1px_0_rgb(0_0_0/0.04)] dark:border-white/10">
       <Skeleton className="size-14 rounded-full" />
       <div className="flex min-w-2 flex-1 justify-center px-2">
         <Skeleton className="h-4 w-full max-w-60" />
       </div>
+      {/* search, language (one word), day / night */}
       <Skeleton className="size-11 shrink-0 rounded-full" />
-      <Skeleton className="h-11 w-[5.25rem] shrink-0 rounded-full" />
+      <Skeleton className="h-11 w-12 shrink-0 rounded-full" />
+      <Skeleton className="size-11 shrink-0 rounded-full" />
     </div>
   );
 }
@@ -212,7 +214,7 @@ export function CatalogueSkeleton() {
     <Loading>
       <ShopHeaderSkeleton />
       {/* category chips: one swipeable row of pills (different lengths, like names) */}
-      <div className="glass-bar -mx-4 overflow-hidden px-4 shadow-[inset_0_-1px_0_rgb(255_255_255/0.7),0_8px_24px_-16px_rgb(0_0_0/0.18)] [--glass-alpha:38%] [--glass-blur:28px] md:rounded-b-3xl">
+      <div className="glass-bar -mx-4 overflow-hidden px-4 shadow-[inset_0_-1px_0_rgb(255_255_255/0.7),0_8px_24px_-16px_rgb(0_0_0/0.18)] dark:shadow-[inset_0_-1px_0_rgb(255_255_255/0.08),0_8px_24px_-16px_rgb(0_0_0/0.5)] [--glass-alpha:38%] [--glass-blur:28px] md:rounded-b-3xl">
         <div className="flex w-max gap-2 py-3">
           {["w-24", "w-20", "w-28", "w-16", "w-24", "w-20", "w-28", "w-20"].map((w, i) => (
             <Skeleton key={i} className={cn("h-11 shrink-0 rounded-full", w)} />

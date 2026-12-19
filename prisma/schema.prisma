@@ -55,6 +55,8 @@ model ShopSettings {
   notice          String   @default("")
   description     String   @default("")
   layout          String   @default("scroll")
+  /// seasonal look of the shop pages (Settings → Appearance): "none" or "christmas" (lib/themes.ts)
+  theme           String   @default("none")
   /// how Admin → Orders prints an order: "receipt" (80 mm receipt printer), "a5" or "a4" (paper invoice)
   receiptFormat   String   @default("receipt") @map("receipt_format")
   /// online payment: customers may pick "KHQR" at checkout (Payluy; money goes straight to the shop's bank)

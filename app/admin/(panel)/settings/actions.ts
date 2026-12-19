@@ -1,5 +1,6 @@
 "use server";
 
+import { isTheme } from "@/lib/themes";
 import { revalidatePath } from "next/cache";
 import { requireOwner, requireUser } from "@/lib/auth";
 import { revalidateShop } from "@/lib/revalidate-shop";
@@ -111,6 +112,11 @@ export async function saveShopSettings(input: Partial<ShopInput>): Promise<Resul
   if (layout !== undefined) {
     if (layout !== "scroll" && layout !== "filter") fields.layout = "required";
     data.layout = layout;
+  }
+  const theme = get("theme");
+  if (theme !== undefined) {
+    if (!isTheme(theme)) fields.theme = "required";
+    data.theme = theme;
   }
   const receiptFormat = get("receiptFormat");
   if (receiptFormat !== undefined) {

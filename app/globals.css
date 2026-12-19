@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* dark mode is out of scope: shadcn's dark: classes only apply under a .dark class, which is never set */
+/* night mode: customer shop only (components/ColorMode.tsx puts .dark on <html>); admin never sets it, stays light */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
@@ -431,6 +431,87 @@ html:lang(en) {
   .shop-backdrop::after { display: none; }
 }
 
+/* ---------- night mode (shop only): .dark on <html>, set by components/ColorMode.tsx ----------
+   The colours are set on <body>, not <html>: a shop's brand colours sit in an inline style on <html>, and these must
+   win over its light tints. The brand colour itself stays (--brand-primary); the default black buttons turn light. */
+html.dark body {
+  --background: oklch(0.17 0.012 265);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.21 0.012 265);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.21 0.012 265);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: var(--brand-primary, oklch(0.93 0 0));
+  --primary-foreground: var(--brand-primary-fg, oklch(0.2 0 0));
+  --secondary: color-mix(in oklch, var(--brand-primary, white) 10%, oklch(0.24 0.012 265));
+  --secondary-foreground: oklch(0.96 0 0);
+  --accent: color-mix(in oklch, var(--brand-primary, white) 10%, oklch(0.24 0.012 265));
+  --accent-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.25 0.012 265);
+  --muted-foreground: oklch(0.72 0.01 265);
+  --destructive: oklch(0.7 0.16 18);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: var(--brand-primary, oklch(0.62 0 0));
+  --best: oklch(0.36 0.07 80);
+  --best-foreground: oklch(0.88 0.12 85);
+  --info: oklch(0.3 0.07 260);
+  --info-foreground: oklch(0.82 0.1 260);
+  --violet: oklch(0.3 0.06 300);
+  --violet-foreground: oklch(0.84 0.08 300);
+  --warn: oklch(0.32 0.06 70);
+  --warn-foreground: oklch(0.86 0.12 80);
+  --ok: oklch(0.3 0.05 150);
+  --ok-foreground: oklch(0.82 0.1 150);
+}
+/* glass at night: the same lenses, with softer white light on their edges (bright rims glare on a dark page) */
+html.dark .glass-panel {
+  --tw-inset-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --tw-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.6);
+}
+html.dark .glass-button,
+html.dark .shop-backdrop [data-slot="button"]:is([data-variant="outline"], [data-variant="secondary"]) {
+  background-image:
+    radial-gradient(120% 80% at 30% 0%, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 60%),
+    radial-gradient(90% 70% at 80% 110%, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0) 65%);
+  --tw-inset-shadow:
+    inset 1.5px 1.5px 0.5px -0.5px rgb(255 255 255 / 0.35),
+    inset -1.5px -1.5px 0.5px -0.5px rgb(255 255 255 / 0.2),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+    inset 0 0 14px rgb(255 255 255 / 0.05),
+    inset 0 -6px 10px -8px rgb(255 255 255 / 0.25);
+}
+html.dark .glass-liquid {
+  --tw-inset-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -10px 18px -12px rgb(255 255 255 / 0.12);
+}
+/* the colour wash behind the shop: deep rose + midnight blue */
+html.dark .shop-backdrop::before {
+  background:
+    radial-gradient(50% 45% at 100% 15%, oklch(0.32 0.08 15 / 0.55), transparent 70%),
+    radial-gradient(60% 45% at 30% 100%, oklch(0.32 0.07 250 / 0.55), transparent 70%),
+    var(--background);
+}
+html.dark .shop-backdrop::after {
+  opacity: 0.08;
+}
+/* Christmas at night: a deep blue starry sky, the landscape in moonlight (darker, bluer — a still picture, the
+   filter is drawn once) */
+html.dark .theme-christmas.shop-backdrop::before {
+  background:
+    radial-gradient(55% 40% at 0% 0%, oklch(0.35 0.09 25 / 0.45), transparent 70%),
+    radial-gradient(55% 45% at 100% 100%, oklch(0.33 0.07 155 / 0.4), transparent 70%),
+    linear-gradient(180deg, oklch(0.18 0.05 265), oklch(0.24 0.06 258) 45%, oklch(0.3 0.05 250) 80%);
+}
+html.dark .xmas-land {
+  filter: brightness(0.58) saturate(0.85) hue-rotate(8deg);
+}
+html.dark .xmas-sleigh {
+  opacity: 0.75;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.dark .shop-backdrop::before, html.dark .theme-christmas.shop-backdrop::before { background: var(--background); }
+}
+
 /* ---------- page-to-page motion in the shop (React <ViewTransition>, components/PageTransition.tsx) ----------
    Forward (a product, the checkout): the old page fades and slides a little to the left, the new one comes in from the
    right; back: the other way. The tapped product's photo flies from its card into the product page (.morph). */
@@ -480,4 +561,153 @@ html:lang(en) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }
+}
+
+/* ---------- seasonal theme: Christmas (components/themes/ChristmasScene.tsx, Settings → Appearance) ---------- */
+/* wintry backdrop: icy blue sky, a warm red glow top left, a pine-green glow bottom right */
+.theme-christmas.shop-backdrop::before {
+  background:
+    radial-gradient(55% 40% at 0% 0%, oklch(0.9 0.07 25 / 0.55), transparent 70%),
+    radial-gradient(55% 45% at 100% 100%, oklch(0.9 0.06 155 / 0.45), transparent 70%),
+    linear-gradient(180deg, oklch(0.9 0.04 255), oklch(0.95 0.025 245) 40%, oklch(0.985 0.006 240) 75%);
+}
+/* the still drawings, fixed behind the page (above the backdrop colours) */
+.xmas-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* still stars: tiny gold and white dots in the upper sky (part of the backdrop picture, they don't twinkle:
+   anything changing behind the glass would make it redraw) */
+.xmas-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 45% 0;
+  background-image:
+    radial-gradient(circle at 12% 18%, oklch(0.85 0.12 85) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 28% 8%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 44% 26%, oklch(0.85 0.12 85) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 63% 12%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 92% 30%, oklch(0.85 0.12 85) 0 1.3px, transparent 2.2px),
+    radial-gradient(circle at 6% 42%, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle at 54% 46%, oklch(0.85 0.12 85) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 36% 60%, #fff 0 1.3px, transparent 2.2px),
+    radial-gradient(circle at 96% 64%, #fff 0 1.2px, transparent 2px);
+}
+/* the moon, top right, with a wide soft glow */
+.xmas-moon {
+  position: absolute;
+  top: 9vh;
+  right: max(1rem, calc(50% - 33rem));
+  width: clamp(4.5rem, 11vw, 7.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, oklch(0.99 0.03 95), oklch(0.94 0.06 95) 70%);
+  box-shadow: 0 0 40px 14px oklch(0.97 0.05 95 / 0.7), 0 0 120px 60px oklch(0.97 0.04 95 / 0.35);
+}
+/* the landscape along the bottom (crops its sides on narrow phones, keeps the middle) */
+.xmas-land {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: clamp(12rem, 40vh, 26rem);
+  /* the SVG has no size of its own: it fills the strip (its layers keep the middle, the tree at the left edge and the
+     cottage + snowman at the right edge, so they show on phones too) */
+  object-fit: fill;
+}
+/* falling snow: in front of the page and its bars, under dialogs (z-50); taps go through. Each layer is a tile of
+   soft dots repeated over the screen + 2 tiles, sliding down (and a little sideways) by exactly 2 tiles, so the loop
+   has no jump. Only transform moves: no repaint, no layout. */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+.xmas-snow > div {
+  position: absolute;
+  will-change: transform;
+}
+/* Santa's sleigh, BEHIND the page (inside .xmas-scene): crosses from right to left in about 14 s (rising a little),
+   then stays out of sight; again every 40 s. Faint, so it doesn't pull the eye from the products. Flies at a third of
+   the screen height: below the glass header + category bar (behind blurred glass it would redraw the blur). */
+.xmas-sleigh {
+  position: absolute;
+  top: 34vh;
+  left: 0;
+  width: clamp(9rem, 22vw, 15rem);
+  opacity: 0.6;
+  transform: translate3d(105vw, 0, 0);
+  animation: xmas-fly 40s linear 3s infinite;
+  will-change: transform;
+}
+.xmas-sleigh-bob {
+  animation: xmas-bob 1.6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes xmas-fly {
+  0% { transform: translate3d(105vw, 0, 0); }
+  35% { transform: translate3d(-30vw, -5vh, 0); }
+  100% { transform: translate3d(-30vw, -5vh, 0); }
+}
+@keyframes xmas-bob {
+  from { transform: translate3d(0, -4px, 0) rotate(-2deg); }
+  to { transform: translate3d(0, 5px, 0) rotate(1.5deg); }
+}
+/* the reindeer gallop: each leg swings from its hip (front legs: hip at their top right, hind legs: top left);
+   the second leg of a pair is a little late (as in a real gallop); the back reindeer a little out of step (--deer) */
+.xmas-leg {
+  transform-box: fill-box;
+  animation: xmas-gallop-front 1.15s ease-in-out infinite;
+  animation-delay: var(--deer, 0s);
+}
+.xmas-leg-front { transform-origin: 100% 0%; }
+.xmas-leg-hind {
+  transform-origin: 0% 0%;
+  animation-name: xmas-gallop-hind;
+}
+.xmas-leg-late { animation-delay: calc(var(--deer, 0s) - 0.16s); }
+@keyframes xmas-gallop-front {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(14deg); }
+}
+@keyframes xmas-gallop-hind {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-14deg); }
+}
+
+.xmas-snow-near {
+  inset: -360px 0 0 -180px; /* drifts right: extra room on the left */
+  background-image:
+    radial-gradient(circle at 30px 40px, #fff 0 2.2px, oklch(0.85 0.03 240 / 0.7) 2.8px, transparent 3.6px),
+    radial-gradient(circle at 120px 100px, #fff 0 1.8px, oklch(0.85 0.03 240 / 0.7) 2.4px, transparent 3.2px),
+    radial-gradient(circle at 80px 160px, #fff 0 2.6px, oklch(0.85 0.03 240 / 0.7) 3.2px, transparent 4px);
+  background-size: 180px 180px;
+  opacity: 0.85;
+  animation: xmas-snow-near 11s linear infinite;
+}
+.xmas-snow-far {
+  inset: -240px -120px 0 0; /* drifts left: extra room on the right */
+  background-image:
+    radial-gradient(circle at 20px 30px, #fff 0 1.2px, oklch(0.85 0.03 240 / 0.6) 1.6px, transparent 2.2px),
+    radial-gradient(circle at 80px 70px, #fff 0 1px, oklch(0.85 0.03 240 / 0.6) 1.4px, transparent 2px),
+    radial-gradient(circle at 50px 110px, #fff 0 1.4px, oklch(0.85 0.03 240 / 0.6) 1.8px, transparent 2.4px);
+  background-size: 120px 120px;
+  opacity: 0.7;
+  animation: xmas-snow-far 16s linear infinite;
+}
+@keyframes xmas-snow-near {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(180px, 360px, 0); }
+}
+@keyframes xmas-snow-far {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-120px, 240px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* still snow; the sleigh stays out of sight */
+  .xmas-snow > div, .xmas-sleigh, .xmas-sleigh-bob, .xmas-leg { animation: none; }
 }

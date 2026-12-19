@@ -101,7 +101,7 @@ export function Variants({
       </div>
 
       {/* phones: frosted white sheet with rounded top overlapping the photo (see-through, no blur: it is tall); desktop: right column */}
-      <div className="relative -mx-4 -mt-6 flex flex-col gap-3 rounded-t-3xl bg-background/85 px-4 pt-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),0_-10px_30px_-16px_rgb(0_0_0/0.2)] md:mx-0 md:mt-0 md:rounded-none md:bg-transparent md:px-0 md:pt-0 md:shadow-none">
+      <div className="relative -mx-4 -mt-6 flex flex-col gap-3 rounded-t-3xl bg-background/85 px-4 pt-6 shadow-[inset_0_1px_0_rgb(255_255_255/0.95),0_-10px_30px_-16px_rgb(0_0_0/0.2)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_-10px_30px_-16px_rgb(0_0_0/0.6)] md:mx-0 md:mt-0 md:rounded-none md:bg-transparent md:px-0 md:pt-0 md:shadow-none">
         {/* phones: the photo thumbnails on their own row above the name, from the left (desktop has the column) */}
         {images.length + (video ? 1 : 0) > 1 && (
           <div

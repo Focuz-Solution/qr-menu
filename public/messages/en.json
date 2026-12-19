@@ -20,6 +20,8 @@
     "cartCount": "Cart ({count, plural, one {# item} other {# items}})",
     "langEn": "En",
     "langKm": "ខ្មែរ",
+    "nightMode": "Switch to night mode",
+    "dayMode": "Switch to day mode",
     "cartBubble": "You have {count, plural, one {# item} other {# items}}"
   },
   "product": {
@@ -712,7 +714,10 @@
       "khqrHint": "Customers see “KHQR (pay now)” at checkout, next to cash on delivery and bank transfer. Orders are marked paid automatically once the bank confirms.",
       "payluyMerchant": "Payluy merchant ID",
       "payluyMerchantHint": "Your merchant ID from the Payluy dashboard. It decides which bank account the payments go to.",
-      "payluyMissing": "Online payment isn’t set up on the server yet (PAYLUY_API_KEY and PAYLUY_WEBHOOK_SECRET). Ask the app owner."
+      "payluyMissing": "Online payment isn’t set up on the server yet (PAYLUY_API_KEY and PAYLUY_WEBHOOK_SECRET). Ask the app owner.",
+      "theme": "Seasonal theme",
+      "themeNone": "None",
+      "themeChristmas": "Christmas"
     },
     "shops": {
       "title": "Your shops",
