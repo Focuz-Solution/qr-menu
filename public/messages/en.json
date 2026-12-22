@@ -1147,7 +1147,7 @@
     "mapUrl": "Location on map",
     "useMyLocation": "Use my current location",
     "removePin": "Remove pin",
-    "mapHint": "Drag the map so the pin sits on your exact spot, or tap the place",
+    "mapHint": "Tap your place on the map or drag the pin onto it (move the map with two fingers on a phone)",
     "note": "Note",
     "notePlaceholder": "e.g. best time to deliver",
     "payment": "Payment",
